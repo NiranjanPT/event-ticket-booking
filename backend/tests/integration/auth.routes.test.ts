@@ -1,0 +1,54 @@
+import mongoose from 'mongoose';
+import request from 'supertest';
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { buildTestApp } from '../helpers/test-app';
+import { clearTestDb, closeTestDb, connectTestDb } from '../helpers/test-db';
+
+const app = buildTestApp();
+const alice = { name: 'Alice', email: 'alice@example.com', password: 'password123' };
+
+// Reads the raw document, so the tests see exactly what was persisted.
+function findStoredUser(email: string) {
+  return mongoose.connection.collection('users').findOne({ email });
+}
+
+function register(body: object) {
+  return request(app).post('/api/auth/register').send(body);
+}
+
+beforeAll(connectTestDb);
+afterEach(clearTestDb);
+afterAll(closeTestDb);
+
+describe('POST /api/auth/register', () => {
+  it('returns 201 with the new user and no password hash', async () => {
+    const response = await register(alice);
+
+    expect(response.status).toBe(201);
+    expect(response.body).toEqual({
+      user: {
+        id: expect.stringMatching(/^[0-9a-f]{24}$/),
+        name: 'Alice',
+        email: 'alice@example.com',
+        role: 'user',
+      },
+    });
+  });
+
+  it('stores a bcrypt hash, not the plain password', async () => {
+    const response = await register(alice);
+
+    expect(response.status).toBe(201);
+    const stored = await findStoredUser(alice.email);
+    expect(stored?.passwordHash).toMatch(/^\$2[aby]\$/);
+    expect(stored?.passwordHash).not.toBe(alice.password);
+  });
+
+  it('ignores a role field in the body and always creates a user', async () => {
+    const response = await register({ ...alice, role: 'admin' });
+
+    expect(response.status).toBe(201);
+    expect(response.body.user.role).toBe('user');
+    expect((await findStoredUser(alice.email))?.role).toBe('user');
+  });
+});
