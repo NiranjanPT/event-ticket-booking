@@ -1,8 +1,9 @@
+import jwt, { type JwtPayload } from 'jsonwebtoken';
 import mongoose from 'mongoose';
 import request from 'supertest';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { MongoUserRepository } from '../../src/modules/auth/mongo-user.repository';
-import { buildTestApp } from '../helpers/test-app';
+import { buildTestApp, TEST_JWT_SECRET } from '../helpers/test-app';
 import { clearTestDb, closeTestDb, connectTestDb } from '../helpers/test-db';
 
 const app = buildTestApp();
@@ -172,5 +173,52 @@ describe('POST /api/auth/register with an email already in use', () => {
 
     expect(responses.map((response) => response.status).sort()).toEqual([201, 409]);
     expect(await countStoredUsers()).toBe(1);
+  });
+});
+
+describe('POST /api/auth/login', () => {
+  function login(body: object) {
+    return request(app).post('/api/auth/login').send(body);
+  }
+
+  function verifyToken(token: string): JwtPayload {
+    const claims = jwt.verify(token, TEST_JWT_SECRET);
+    if (typeof claims === 'string') throw new Error('expected an object payload');
+    return claims;
+  }
+
+  it('returns 200 with a token and the user', async () => {
+    const registered = await register(alice);
+
+    const response = await login({ email: alice.email, password: alice.password });
+
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual({ token: expect.any(String), user: registered.body.user });
+  });
+
+  it('issues a token signed with the secret, carrying sub and role, valid for 1 hour', async () => {
+    const registered = await register(alice);
+
+    const response = await login({ email: alice.email, password: alice.password });
+
+    expect(response.status).toBe(200);
+    const claims = verifyToken(response.body.token);
+    expect(claims).toMatchObject({ sub: registered.body.user.id, role: 'user' });
+    expect(Number(claims.exp) - Number(claims.iat)).toBe(60 * 60);
+  });
+
+  it('returns the same 401 INVALID_CREDENTIALS for a wrong password and an unknown email', async () => {
+    await register(alice);
+
+    const wrongPassword = await login({ email: alice.email, password: 'wrong-password' });
+    const unknownEmail = await login({ email: 'nobody@example.com', password: alice.password });
+
+    expect(wrongPassword.status).toBe(401);
+    expect(wrongPassword.body).toEqual({
+      error: { code: 'INVALID_CREDENTIALS', message: 'Invalid email or password' },
+    });
+    // Byte for byte, so nothing in the response reveals which of the two was wrong.
+    expect(unknownEmail.status).toBe(401);
+    expect(unknownEmail.text).toBe(wrongPassword.text);
   });
 });
