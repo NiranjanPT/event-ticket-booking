@@ -92,6 +92,23 @@ describe('POST /api/auth/register', () => {
     });
   });
 
+  // bcrypt ignores bytes after the 72nd, so the cap is counted in UTF-8 bytes, not characters (A-26).
+  it.each([
+    ['73 ASCII characters', 'a'.repeat(73)],
+    ['37 two-byte characters (74 bytes)', 'é'.repeat(37)],
+  ])('returns 400 VALIDATION_ERROR for a password of %s', async (_case, password) => {
+    const response = await register({ ...alice, password });
+
+    expect(response.status).toBe(400);
+    expect(response.body.error.details).toEqual({ password: 'must be at most 72 bytes' });
+  });
+
+  it('accepts a password of exactly 72 bytes', async () => {
+    const response = await register({ ...alice, password: 'é'.repeat(36) });
+
+    expect(response.status).toBe(201);
+  });
+
   it('returns 400 VALIDATION_ERROR when there is no body at all', async () => {
     const response = await request(app).post('/api/auth/register');
 
