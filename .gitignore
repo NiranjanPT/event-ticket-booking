@@ -1,0 +1,18 @@
+# Dependencies
+node_modules/
+
+# Build and test output
+dist/
+coverage/
+
+# Environment (only .env.example files with placeholders are committed)
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log
+
+# Private: assessment brief and interview prep
+.local/
+notes/
