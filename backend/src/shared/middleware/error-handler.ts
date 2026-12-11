@@ -7,7 +7,12 @@ function isMalformedJsonError(err: unknown): boolean {
 }
 
 // Express treats a middleware as an error handler only when it declares all four parameters.
-export function errorHandler(err: unknown, _req: Request, res: Response, next: NextFunction): void {
+export function errorHandler(
+  err: unknown,
+  _req: Request,
+  res: Response,
+  _next: NextFunction,
+): void {
   if (err instanceof AppError) {
     res.status(err.statusCode).json({
       error: { code: err.code, message: err.message, details: err.details },
@@ -22,5 +27,9 @@ export function errorHandler(err: unknown, _req: Request, res: Response, next: N
     return;
   }
 
-  next(err);
+  // Anything else is a bug: log it for the host's logs, but never send its message or stack to the client.
+  console.error(err);
+  res.status(500).json({
+    error: { code: 'INTERNAL_ERROR', message: 'Something went wrong' },
+  });
 }
