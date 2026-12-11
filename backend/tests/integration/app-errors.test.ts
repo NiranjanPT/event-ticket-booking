@@ -15,3 +15,17 @@ describe('unknown routes', () => {
     });
   });
 });
+
+describe('malformed JSON body', () => {
+  it('returns 400 VALIDATION_ERROR instead of a server error (A-24)', async () => {
+    const response = await request(buildTestApp())
+      .post('/api/health')
+      .set('Content-Type', 'application/json')
+      .send('{"tickets": 2,');
+
+    expect(response.status).toBe(400);
+    expect(response.body).toEqual({
+      error: { code: 'VALIDATION_ERROR', message: 'Request body is not valid JSON' },
+    });
+  });
+});
