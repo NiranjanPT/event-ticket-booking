@@ -1,5 +1,5 @@
 import type { RequestHandler } from 'express';
-import { UnauthorizedError } from '../../shared/errors';
+import { ForbiddenError, UnauthorizedError } from '../../shared/errors';
 import type { TokenVerifier } from './token-verifier';
 import type { Role } from './user.repository';
 
@@ -24,3 +24,15 @@ export function createAuthenticate(verifier: TokenVerifier): RequestHandler {
     next();
   };
 }
+
+// Mounted after authenticate. Without a caller it answers 401, not 403, so a route that forgot
+// authenticate fails closed instead of treating an anonymous caller as a known non-admin.
+export const requireAdmin: RequestHandler = (req, _res, next) => {
+  if (!req.user) {
+    throw new UnauthorizedError('UNAUTHORIZED', 'Authentication required');
+  }
+  if (req.user.role !== 'admin') {
+    throw new ForbiddenError('FORBIDDEN', 'Admin access required');
+  }
+  next();
+};
