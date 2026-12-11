@@ -1,6 +1,7 @@
 import mongoose from 'mongoose';
 import request from 'supertest';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { MongoUserRepository } from '../../src/modules/auth/mongo-user.repository';
 import { buildTestApp } from '../helpers/test-app';
 import { clearTestDb, closeTestDb, connectTestDb } from '../helpers/test-db';
 
@@ -141,6 +142,29 @@ describe('POST /api/auth/register with an email already in use', () => {
       error: { code: 'EMAIL_TAKEN', message: 'Email is already registered' },
     });
     expect(await countStoredUsers()).toBe(1);
+  });
+
+  // Code that bypasses the API, such as the seed script, writes through the repository; the model
+  // normalises the email too, so the unique index still sees one address (defence in depth).
+  it.each([
+    ['in another case', 'Bob@Example.com'],
+    ['with surrounding spaces', '  bob@example.com  '],
+  ])('returns 409 when a user written %s through the repository exists', async (_case, email) => {
+    await new MongoUserRepository().create({
+      name: 'Bob',
+      email,
+      passwordHash: 'not-a-real-hash',
+      role: 'admin',
+    });
+
+    const response = await register({
+      name: 'Bob',
+      email: 'bob@example.com',
+      password: 'password123',
+    });
+
+    expect(response.status).toBe(409);
+    expect(response.body.error.code).toBe('EMAIL_TAKEN');
   });
 
   it('lets only one of two simultaneous registrations succeed', async () => {
