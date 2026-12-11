@@ -44,6 +44,14 @@ describe('POST /api/auth/register', () => {
     expect(stored?.passwordHash).not.toBe(alice.password);
   });
 
+  it('trims and lowercases the email before storing it', async () => {
+    const response = await register({ ...alice, email: '  Alice@Example.COM  ' });
+
+    expect(response.status).toBe(201);
+    expect(response.body.user.email).toBe('alice@example.com');
+    expect(await findStoredUser('alice@example.com')).not.toBeNull();
+  });
+
   it('ignores a role field in the body and always creates a user', async () => {
     const response = await register({ ...alice, role: 'admin' });
 
