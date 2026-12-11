@@ -22,3 +22,16 @@ export const registerBodySchema = z.object(
   },
   { error: 'must be a JSON object' },
 );
+
+// Login only needs two non-empty strings; a malformed email simply matches no account (SPEC 3.1).
+export const loginBodySchema = z.object(
+  {
+    email: z
+      .string({ error: 'must be a non-empty string' })
+      .min(1, { error: 'must be a non-empty string' }),
+    password: z
+      .string({ error: 'must be a non-empty string' })
+      .min(1, { error: 'must be a non-empty string' }),
+  },
+  { error: 'must be a JSON object' },
+);

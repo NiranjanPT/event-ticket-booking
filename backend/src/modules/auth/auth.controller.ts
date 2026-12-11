@@ -1,6 +1,6 @@
 import type { Request, Response } from 'express';
 import { parseOrThrow } from '../../shared/validation';
-import { registerBodySchema } from './auth.schemas';
+import { loginBodySchema, registerBodySchema } from './auth.schemas';
 import type { AuthService } from './auth.service';
 
 // Translates HTTP to service calls and back; no business rules live here (D4).
@@ -15,8 +15,8 @@ export class AuthController {
   };
 
   login = async (req: Request, res: Response): Promise<void> => {
-    const { email, password } = req.body;
-    const result = await this.authService.login({ email, password });
+    const body = parseOrThrow(loginBodySchema, req.body);
+    const result = await this.authService.login(body);
     res.status(200).json(result);
   };
 }
