@@ -1,4 +1,6 @@
 import type { Request, Response } from 'express';
+import { parseOrThrow } from '../../shared/validation';
+import { registerBodySchema } from './auth.schemas';
 import type { AuthService } from './auth.service';
 
 // Translates HTTP to service calls and back; no business rules live here (D4).
@@ -7,8 +9,8 @@ export class AuthController {
 
   // Arrow properties keep `this` bound when Express calls the handler on its own.
   register = async (req: Request, res: Response): Promise<void> => {
-    const { name, email, password } = req.body;
-    const user = await this.authService.register({ name, email, password });
+    const body = parseOrThrow(registerBodySchema, req.body);
+    const user = await this.authService.register(body);
     res.status(201).json({ user });
   };
 }
