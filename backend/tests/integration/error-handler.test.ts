@@ -1,6 +1,6 @@
 import express, { type Express } from 'express';
 import request from 'supertest';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from 'vitest';
 import {
   type AppError,
   ConflictError,
@@ -65,5 +65,58 @@ describe('errorHandler with AppError subclasses', () => {
     expect(response.body).toEqual({
       error: { code: 'NOT_ENOUGH_SEATS', message: 'Not enough seats available' },
     });
+  });
+});
+
+describe('errorHandler with unexpected errors', () => {
+  let consoleError: MockInstance<typeof console.error>;
+
+  beforeEach(() => {
+    // Silences the expected log line and lets the tests check what was logged.
+    consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    consoleError.mockRestore();
+  });
+
+  it.each([
+    ['a synchronous Error', new Error('db password is hunter2'), false],
+    ['an async TypeError', new TypeError('db password is hunter2'), true],
+  ])('returns a generic 500 INTERNAL_ERROR for %s', async (_case, error, async) => {
+    const response = await request(appThatThrows(error, { async })).get('/boom');
+
+    expect(response.status).toBe(500);
+    expect(response.body).toEqual({
+      error: { code: 'INTERNAL_ERROR', message: 'Something went wrong' },
+    });
+    expect(response.text).not.toContain('hunter2');
+    expect(response.text).not.toContain('at ');
+  });
+
+  it('logs the original error on the server', async () => {
+    const error = new Error('db password is hunter2');
+
+    await request(appThatThrows(error)).get('/boom');
+
+    expect(consoleError).toHaveBeenCalledWith(error);
+  });
+
+  it('does not log expected AppErrors', async () => {
+    await request(appThatThrows(new NotFoundError('EVENT_NOT_FOUND', 'Event not found'))).get(
+      '/boom',
+    );
+
+    expect(consoleError).not.toHaveBeenCalled();
+  });
+
+  it('does not log malformed JSON bodies', async () => {
+    const app = express();
+    app.use(express.json());
+    app.use(errorHandler);
+
+    await request(app).post('/boom').set('Content-Type', 'application/json').send('{"tickets": 2,');
+
+    expect(consoleError).not.toHaveBeenCalled();
   });
 });
