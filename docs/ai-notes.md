@@ -26,3 +26,15 @@ A running log, by phase, of where AI output was corrected, rejected or challenge
 - Claude's mistake: a "missing env vars" check ran the built `dist/server.js` with three variables unset. `server.ts` loads `dotenv/config`, so it refilled them from the real `backend/.env`. The server then started against Atlas before Niranjan had been asked, as the plan required. Claude stopped it within minutes. It only connected, because there are no routes that touch the database, and `.env` was never read or printed. The check was redone by calling `loadEnv({})` directly. Lesson: never run `dist/server.js` as a probe, because dotenv always reads `.env`.
 - Atlas then became unreachable (TCP 27017 timeouts). Niranjan chose to run the smoke test against a throwaway local mongod 8.2.5 with `MONGODB_URI` overridden inline.
 - Claude found the TypeScript 7 / typescript-eslint peer conflict before installing and pinned TypeScript to `~6.0.3`.
+
+## P2
+
+- Before writing the plan, Claude found two version conflicts and asked about them. Niranjan chose the recommended option each time:
+  - The current create-vite template ships oxlint + TypeScript 7. The frontend uses ESLint + TypeScript ~6.0.3 instead, like the backend.
+  - jsdom 31 needs Node ≥24.15, and the local Node is 24.14. jsdom is pinned to ^29.1.
+- Niranjan changed two points in Claude's approved plan:
+  - **No `npm ci` in `backend/` locally.** The plan had Claude reinstalling an unchanged backend on a flaky network. Lint, typecheck and coverage ran on the existing node_modules instead.
+  - **Explicit `MONGOMS_DOWNLOAD_DIR` in CI.** Claude had planned to cache `~/.cache/mongodb-binaries` and rely on mongodb-memory-server's default download dir, which Claude had checked in the library source. Niranjan pointed out that P1's download went to `node_modules/.cache`. The job now sets the directory and caches that exact path (D17).
+- Claude's push failed (`curl 52 Empty reply from server`). As instructed, Claude stopped after one attempt, and Niranjan pushed by hand.
+- Claude deviated from the plan, for the better: it planned to replace oxlint by hand, then found create-vite's `--eslint` flag, which produces the agreed toolchain directly.
+- Claude did not write down a CI result. Niranjan's report of the run reached Claude with its `<green/red>` placeholders still in it, so the handoff marks the result as not reported instead of guessing.
