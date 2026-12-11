@@ -51,4 +51,49 @@ describe('POST /api/auth/register', () => {
     expect(response.body.user.role).toBe('user');
     expect((await findStoredUser(alice.email))?.role).toBe('user');
   });
+
+  it.each([
+    ['an invalid email', { ...alice, email: 'not-an-email' }, { email: 'must be a valid email' }],
+    [
+      'a missing email',
+      { name: 'Alice', password: 'password123' },
+      { email: 'must be a valid email' },
+    ],
+    [
+      'a 7-character password',
+      { ...alice, password: 'short12' },
+      { password: 'must be at least 8 characters' },
+    ],
+    [
+      'a missing password',
+      { name: 'Alice', email: 'alice@example.com' },
+      { password: 'must be at least 8 characters' },
+    ],
+    [
+      'a missing name',
+      { email: 'alice@example.com', password: 'password123' },
+      { name: 'is required' },
+    ],
+    ['a blank name', { ...alice, name: '   ' }, { name: 'is required' }],
+  ])('returns 400 VALIDATION_ERROR for %s', async (_case, body, details) => {
+    const response = await register(body);
+
+    expect(response.status).toBe(400);
+    expect(response.body).toEqual({
+      error: { code: 'VALIDATION_ERROR', message: 'Request validation failed', details },
+    });
+  });
+
+  it('returns 400 VALIDATION_ERROR when there is no body at all', async () => {
+    const response = await request(app).post('/api/auth/register');
+
+    expect(response.status).toBe(400);
+    expect(response.body).toEqual({
+      error: {
+        code: 'VALIDATION_ERROR',
+        message: 'Request validation failed',
+        details: { body: 'must be a JSON object' },
+      },
+    });
+  });
 });
