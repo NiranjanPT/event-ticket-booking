@@ -221,4 +221,41 @@ describe('POST /api/auth/login', () => {
     expect(unknownEmail.status).toBe(401);
     expect(unknownEmail.text).toBe(wrongPassword.text);
   });
+
+  it.each([
+    ['a missing email', { password: 'password123' }, { email: 'must be a non-empty string' }],
+    [
+      'a missing password',
+      { email: 'alice@example.com' },
+      { password: 'must be a non-empty string' },
+    ],
+    [
+      'an empty password',
+      { email: 'alice@example.com', password: '' },
+      { password: 'must be a non-empty string' },
+    ],
+    [
+      'a non-string email',
+      { email: 123, password: 'password123' },
+      { email: 'must be a non-empty string' },
+    ],
+  ])('returns 400 VALIDATION_ERROR for %s', async (_case, body, details) => {
+    await register(alice);
+
+    const response = await login(body);
+
+    expect(response.status).toBe(400);
+    expect(response.body).toEqual({
+      error: { code: 'VALIDATION_ERROR', message: 'Request validation failed', details },
+    });
+  });
+
+  it('returns 400 VALIDATION_ERROR when there is no body at all', async () => {
+    await register(alice);
+
+    const response = await request(app).post('/api/auth/login');
+
+    expect(response.status).toBe(400);
+    expect(response.body.error.details).toEqual({ body: 'must be a JSON object' });
+  });
 });
