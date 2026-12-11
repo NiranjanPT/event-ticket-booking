@@ -44,7 +44,7 @@ notes/interview-notes.md       (gitignored, Niranjan's private interview prep)
 prompts/                       raw AI chat exports, managed ONLY by the human; never read, edit or create files here
 ```
 
-## Decisions (D1-D17). Record any new decision here with its date and reason.
+## Decisions (D1-D20). Record any new decision here with its date and reason.
 1. **D1 MongoDB, not PostgreSQL.** The data is relational, but owner fluency and a fast real-DB test loop
    (in-memory replica set, no Docker on Windows) won within 2 days. D2 and D3 close the consistency gap.
 2. **D2 Booking** is one atomic conditional `findOneAndUpdate({_id, seatsAvailable: {$gte: n}, startsAt: {$gt: now}},
@@ -91,6 +91,17 @@ prompts/                       raw AI chat exports, managed ONLY by the human; n
     the cache never depends on mongodb-memory-server's default download dir (P1 saw `node_modules/.cache`). The cache key is the MongoDB version
     read from `backend/package.json`, so D13 stays the single source. CI never sets `MONGOMS_SYSTEM_BINARY`. `deploy-api` needs both jobs, runs only
     on push to `main`, passes the Render hook through `env:` and skips with a notice when the secret is empty. Render auto-deploy is off, so only green builds deploy.
+18. **D18 Module file pattern** (2026-12-11, P3). Each port has its own interface file (`user.repository.ts`, `password-hasher.ts`,
+    `token-issuer.ts`), and each adapter has its own file (`mongo-user.repository.ts`, `bcrypt-password-hasher.ts`, `jwt-token-issuer.ts`).
+    The service imports only interface files, so unit tests never load mongoose, bcrypt or jwt (D5). Bodies are parsed in the controller with
+    `parseOrThrow` (`src/shared/validation.ts`), which gives `details` one message per field (a missing body uses the key `body`).
+19. **D19 Email uniqueness and normalisation** (2026-12-11, P3). The unique index on `users.email` is the only uniqueness check: there is no
+    pre-check, and `MongoUserRepository` maps error 11000 to 409 `EMAIL_TAKEN` (`isDuplicateKeyError` in `src/shared/mongo-errors.ts`).
+    This is race-safe. The email is normalised twice: the register zod schema trims and lowercases it, and the User model has `trim` + `lowercase`
+    (defence in depth, requested by Niranjan), so the seed script needs no lowercasing of its own. Mongoose applies those setters to query filters too,
+    so login matches any case. The login body is two non-empty strings (email trimmed), with no email format check.
+20. **D20 Password hashing** (2026-12-11, P3). The bcrypt cost is injected through `createApp({ bcryptCost })`: tests use 4, production the default 10.
+    A register password longer than 72 UTF-8 bytes returns 400, because bcrypt ignores the rest (SPEC A-26).
 
 ## TDD protocol (graded: follow exactly)
 For every behaviour in the approved plan:
