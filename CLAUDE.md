@@ -44,7 +44,7 @@ notes/interview-notes.md       (gitignored, Niranjan's private interview prep)
 prompts/                       raw AI chat exports, managed ONLY by the human; never read, edit or create files here
 ```
 
-## Decisions (D1-D20). Record any new decision here with its date and reason.
+## Decisions (D1-D23). Record any new decision here with its date and reason.
 1. **D1 MongoDB, not PostgreSQL.** The data is relational, but owner fluency and a fast real-DB test loop
    (in-memory replica set, no Docker on Windows) won within 2 days. D2 and D3 close the consistency gap.
 2. **D2 Booking** is one atomic conditional `findOneAndUpdate({_id, seatsAvailable: {$gte: n}, startsAt: {$gt: now}},
@@ -102,6 +102,20 @@ prompts/                       raw AI chat exports, managed ONLY by the human; n
     so login matches any case. The login body is two non-empty strings (email trimmed), with no email format check.
 20. **D20 Password hashing** (2026-12-11, P3). The bcrypt cost is injected through `createApp({ bcryptCost })`: tests use 4, production the default 10.
     A register password longer than 72 UTF-8 bytes returns 400, because bcrypt ignores the rest (SPEC A-26).
+21. **D21 Vitest launcher** (2026-12-11, P4). The npm `test`, `test:watch` and `test:coverage` scripts in both apps run `node scripts/run-vitest.ts`,
+    not `vitest`. On Windows, npm loads Vitest through the cwd's drive-letter case. From a `c:\` shell, the test files then import a second copy
+    of Vitest (`C:\...`) and every file fails at collection. The launcher spawns Vitest's entry with an upper-case drive letter.
+    A fix in the config isn't possible, because Vitest is already loaded when the config runs. Node runs the `.ts` file by type stripping, so there is no new dependency.
+22. **D22 Stateless authentication** (2026-12-11, P4). `createAuthenticate(verifier)` and `requireAdmin` live in `modules/auth/auth.middleware.ts`
+    and depend on the `TokenVerifier` port, never on jsonwebtoken. `JwtTokenVerifier` pins `algorithms: ['HS256']`, checks expiry with
+    `clockTimestamp` from the injected `Clock`, validates the claims with zod (`sub` string, `role` user|admin) and returns `null` on any failure.
+    - Every failure is one 401 `UNAUTHORIZED` "Authentication required". The header must be exactly `Bearer <token>`, with the scheme in any case.
+    - There is no DB lookup per request, so a role change or a deleted account takes effect when the token expires (SPEC A-27).
+    - `requireAdmin` without `req.user` returns 401 (fails closed).
+    - `req.user: { id, role }` is typed in `src/types/express.d.ts`.
+23. **D23 Tokens are issued on the injected clock** (2026-12-11, P4). `JwtTokenIssuer(secret, expiresIn, clock)` signs with `iat` from the clock,
+    so issuing and verifying share one time source. In tests, `tokenFor(user, clock = new FakeClock())` (in `tests/helpers/factories.ts`) issues on the test's clock.
+    A test that moves its FakeClock more than 1 h past the issue time must issue a new token on that clock.
 
 ## TDD protocol (graded: follow exactly)
 For every behaviour in the approved plan:
