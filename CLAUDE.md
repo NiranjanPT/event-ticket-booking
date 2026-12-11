@@ -44,7 +44,7 @@ notes/interview-notes.md       (gitignored, Niranjan's private interview prep)
 prompts/                       raw AI chat exports, managed ONLY by the human; never read, edit or create files here
 ```
 
-## Decisions (D1-D15). Record any new decision here with its date and reason.
+## Decisions (D1-D17). Record any new decision here with its date and reason.
 1. **D1 MongoDB, not PostgreSQL.** The data is relational, but owner fluency and a fast real-DB test loop
    (in-memory replica set, no Docker on Windows) won within 2 days. D2 and D3 close the consistency gap.
 2. **D2 Booking** is one atomic conditional `findOneAndUpdate({_id, seatsAvailable: {$gte: n}, startsAt: {$gt: now}},
@@ -78,11 +78,19 @@ prompts/                       raw AI chat exports, managed ONLY by the human; n
     `backend/package.json` (`config.mongodbMemoryServer.version`), so local tests and CI run the same mongod. Locally the binary
     comes from `MONGOMS_SYSTEM_BINARY`, set per machine and never committed (the 8.3 download timed out twice).
     TypeScript is pinned to `~6.0.3`, because typescript-eslint 8.75 requires `typescript <6.1`.
+    (2026-12-11, P2) The frontend uses the same toolchain: ESLint + typescript-eslint and TypeScript `~6.0.3`, from create-vite's
+    `--eslint` variant, not the default template's oxlint + TypeScript 7. Reason: one linter and one TypeScript version across the repo.
 14. **D14 Logging unexpected errors** (2026-12-11, P1). The error handler logs only 500s, with `console.error(err)`, so crashes show up in
     Render's logs. Expected `AppError`s and malformed JSON are not logged. ESLint's `no-console` allows `console.error` only in
     `src/shared/middleware/error-handler.ts`.
 15. **D15 CORS** (2026-12-11, P1). `cors({ origin: [corsOrigin] })` takes a one-item list, not a plain string. With a list, a request
     from any other Origin gets no `Access-Control-Allow-Origin` header. With a plain string, the configured origin would be sent to every caller.
+16. **D16 jsdom pinned to `^29.1`** (2026-12-11, P2). jsdom 30+ requires Node `^22.22.2 || ^24.15.0`, and the dev machine runs Node 24.14.0.
+    Bump it after upgrading local Node.
+17. **D17 CI** (2026-12-11, P2). The backend job sets `MONGOMS_DOWNLOAD_DIR=/home/runner/.cache/mongodb-binaries` and caches that exact path, so
+    the cache never depends on mongodb-memory-server's default download dir (P1 saw `node_modules/.cache`). The cache key is the MongoDB version
+    read from `backend/package.json`, so D13 stays the single source. CI never sets `MONGOMS_SYSTEM_BINARY`. `deploy-api` needs both jobs, runs only
+    on push to `main`, passes the Render hook through `env:` and skips with a notice when the secret is empty. Render auto-deploy is off, so only green builds deploy.
 
 ## TDD protocol (graded: follow exactly)
 For every behaviour in the approved plan:
