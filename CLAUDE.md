@@ -1,0 +1,139 @@
+# Event Ticket Booking System: project context for Claude Code
+
+This repo is Niranjan's submission for the **Incubyte TDD kata "Event Ticket Booking System"**.
+Incubyte grades **how** it is built, not how much is built. They look for:
+- a visible Red-Green-Refactor commit history,
+- clean code following SOLID, with a clear folder structure,
+- honest AI co-authorship,
+- a README someone else can follow,
+- a live deployment and a CI/CD pipeline.
+
+Niranjan must be able to explain and extend every line in a live pairing interview, so prefer clear,
+conventional, well-named code over clever code.
+**Deadline: Sun 13 Dec 2026, 22:00 IST (target submit 19:00).**
+
+## Repo and machine
+| Item | Value |
+|---|---|
+| Repo | `github.com/NiranjanPT/event-ticket-booking`, branch `main`, local `C:\dev\event-ticket-booking` |
+| OS | Windows 11. The human uses **PowerShell**. Your Bash tool runs **Git Bash**: use POSIX commands and forward slashes in your own shell calls, and give the human PowerShell commands when they must run something |
+| Brief | `.local/brief.md` (gitignored, never commit it) |
+| Source of truth | `docs/SPEC.md` > this file > `docs/CLAUDE-CODE-PROMPTS.md` > your assumptions. If the spec is silent, **ask** |
+
+## Stack (fixed: ask before adding or swapping a library)
+- **backend/**: Node 22+, Express 5, TypeScript strict, ESM (`"type": "module"`, moduleResolution Bundler).
+  Uses `tsx` (dev), `tsup` (build), Mongoose, zod, jsonwebtoken, bcryptjs, helmet and cors.
+  Tests use Vitest, Supertest and mongodb-memory-server (`MongoMemoryReplSet`, 1 member).
+- **frontend/**: React + Vite + TypeScript, Tailwind v4 (`@tailwindcss/vite`), React Router (`react-router`),
+  TanStack Query and sonner. Tests use Vitest + React Testing Library + jest-dom + user-event + msw (jsdom).
+- **infra**: MongoDB Atlas M0, Render (API, deployed by a CI deploy hook), Vercel (SPA) and GitHub Actions.
+
+## Layout
+```
+backend/src/app.ts             createApp(options): builds the Express app, never listens (tests import it)
+backend/src/server.ts          loads env, connects Mongo, listens (excluded from coverage)
+backend/src/container.ts       composition root: repositories -> services -> controllers
+backend/src/config/env.ts      zod-validated env
+backend/src/shared/            errors (AppError subclasses), clock, middleware, escape-regex
+backend/src/modules/<feature>/ <feature>.routes|controller|service|repository|model|schemas.ts
+backend/tests/unit|integration|helpers/   helpers: test-db.ts, fake-clock.ts, factories.ts
+backend/scripts/seed.ts
+frontend/src/api|features/<auth|events|bookings|admin>|components/ui|lib|routes
+docs/SPEC.md  docs/progress/P<n>.md  docs/ai-notes.md  docs/test-report/  docs/screenshots/
+notes/interview-notes.md       (gitignored, Niranjan's private interview prep)
+prompts/                       raw AI chat exports, managed ONLY by the human; never read, edit or create files here
+```
+
+## Decisions (D1-D12). Record any new decision here with its date and reason.
+1. **D1 MongoDB, not PostgreSQL.** The data is relational, but owner fluency and a fast real-DB test loop
+   (in-memory replica set, no Docker on Windows) won within 2 days. D2 and D3 close the consistency gap.
+2. **D2 Booking** is one atomic conditional `findOneAndUpdate({_id, seatsAvailable: {$gte: n}, startsAt: {$gt: now}},
+   {$inc: {seatsAvailable: -n}})`, plus the booking insert, in **one transaction**. Never read-check-save.
+   Plan B (only if transactions flake, and only after asking): an atomic `$inc` without a transaction, then a
+   compensating `$inc` if the insert fails.
+3. **D3 Cancel** is a conditional update `status: confirmed -> cancelled`, matching the owner, where the event
+   hasn't started. It runs with `$inc` (seats returned) in the same transaction, so a second cancel matches
+   nothing (409).
+4. **D4 Layers by feature module**: routes -> controller -> service -> repository interface -> Mongoose implementation.
+   Wiring happens only in `container.ts`. Controllers translate HTTP only (one handler about 15 lines).
+5. **D5** Services never import mongoose and never call `Date.now()`. Time comes from an injected `Clock`
+   (`systemClock` in production, `FakeClock` with `set(iso)` in tests). Transactions go through a `UnitOfWork` interface.
+6. **D6 Money is integer paise everywhere in the API**: `priceInPaise`, `unitPriceInPaise`, `totalPriceInPaise`, and the
+   search `minPrice`/`maxPrice`. Only the UI converts to and from rupees.
+7. **D7** Dates are stored in UTC (`startsAt`). Event `code` is trimmed and uppercased, with a unique index.
+   Responses use `id`, not `_id`.
+8. **D8 Errors**: services throw `ValidationError` 400, `UnauthorizedError` 401, `ForbiddenError` 403,
+   `NotFoundError` 404 or `ConflictError` 409, each with a code. One middleware maps them to
+   `{ "error": { "code", "message", "details"? } }`. Unknown errors return 500 `INTERNAL_ERROR` without a stack.
+9. **D9 Auth**: JWT Bearer, 1 h, payload `{ sub, role }`. Registration always creates role `user`.
+   Admins come only from `scripts/seed.ts`.
+10. **D10** Another user's booking returns 404 (no id leak). Deleting an event with confirmed bookings returns 409 `EVENT_HAS_BOOKINGS`.
+    Deleting an event with only cancelled bookings is allowed, and those bookings then show `event: null`.
+11. **D11** `PUT /api/events/:id` can't change `seatsAvailable`. Seats change only through add-seats and bookings.
+12. **D12 Tests**: unit tests (services with fake repositories and `FakeClock`) plus integration tests (Supertest + replica set,
+    `syncIndexes()` after connect). Line coverage must be **at least 90%** on `src/modules/**`, enforced in CI.
+    Frontend: TDD pure rules and interactions. Styling-only components need no test.
+
+## TDD protocol (graded: follow exactly)
+For every behaviour in the approved plan:
+1. **RED**: write only the test(s). Run them. They must fail **for the expected reason**: a failed assertion or a
+   missing function or module, not a typo or config error. Commit `test(<scope>): <behaviour>` with a body line
+   `Red: <one-line failure reason>`.
+2. **GREEN**: write the minimum code in `src/` to pass. Run the **whole** suite, then lint, then typecheck. Commit
+   `feat(<scope>): <behaviour>` (or `fix(...)`).
+3. **REFACTOR**: only when it improves names, duplication or structure. The suite stays green. Commit `refactor(<scope>): ...`.
+
+Never commit a test and its implementation together. Never edit or delete a test to make it pass: stop and
+ask me. Never add behaviour that no failing test asks for. Closely related cases may share one red commit
+through `it.each`.
+Non-behavioural work (scaffolding, config, CI, docs) uses `chore:` / `ci:` / `docs:` commits with no red step.
+
+## Git rules (the history is graded)
+- Work on `main`. **Never squash, amend, rebase or force-push.**
+- Use Conventional Commits. Every commit you make ends with **two empty lines** and then the co-author trailer, exactly:
+  ```
+  git commit -F - <<'EOF'
+  test(bookings): reject ticket counts that are not positive integers
+
+  Red: 6 cases expected 400 but got 201.
+  Cases from the P7 plan approved by Niranjan.
+
+
+  Co-authored-by: Claude <noreply@anthropic.com>
+  EOF
+  ```
+  Add no other attribution lines.
+- Push only when the suite is green, at the end of each P-prompt or when asked.
+- Never commit `.env`, secrets, `coverage/`, `dist/`, `.local/` or `notes/`.
+
+## Code style
+No `any`. Named exports. Lowercase file names (`event.service.ts`). Small functions with intention-revealing names.
+Comments explain **why**, not what. No `console.log` in `src/` except the server start line. Use zod schemas
+per module (`<feature>.schemas.ts`). Build test data with the factories in `tests/helpers/factories.ts`.
+
+## Ports and env
+API on 4000, Vite on 5173.
+- `backend/.env`: `PORT`, `MONGODB_URI`, `JWT_SECRET`, `JWT_EXPIRES_IN`, `CORS_ORIGIN`, plus the `SEED_*` variables from P9.
+- `frontend/.env`: `VITE_API_URL`.
+
+Only `.env.example` files with placeholders are committed.
+
+## Definition of done for every P-prompt
+1. `npm run lint && npm run typecheck && npm test` passes in every app you touched (backend uses `npm run test:coverage` from P5 on).
+2. All commits follow the TDD protocol and the git rules, and are pushed. Tell me to check CI in the GitHub Actions tab.
+3. Write `docs/progress/P<n>.md` (the handoff):
+   - commits (hash and message),
+   - what exists (files, endpoints, rules, error codes),
+   - decisions made or changed,
+   - tests (count, and what each file covers),
+   - open items for the next P.
+
+   **Verify every fact against the code, not memory.** Commit it as `docs: P<n> handoff`.
+4. Append `## P<n>` to `notes/interview-notes.md`: 3 to 5 design decisions with the rejected alternatives, and 3 likely
+   interview questions with short answers.
+5. Append to `docs/ai-notes.md` an honest bullet for anything I corrected or rejected in this session.
+6. Finish with a short table: behaviours done, test count, coverage, commits, and anything I must do by hand.
+
+## Things only the human does
+Atlas, Render and Vercel dashboards; GitHub secrets; screenshots; the README sections "My AI Usage" and
+"Design decisions"; everything in `prompts/`; the submission form.
