@@ -2,7 +2,7 @@ import express, { type Express } from 'express';
 import jwt from 'jsonwebtoken';
 import request from 'supertest';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { createAuthenticate } from '../../src/modules/auth/auth.middleware';
+import { createAuthenticate, requireAdmin } from '../../src/modules/auth/auth.middleware';
 import { JwtTokenVerifier } from '../../src/modules/auth/jwt-token-verifier';
 import { errorHandler } from '../../src/shared/middleware/error-handler';
 import { createUser, tokenFor } from '../helpers/factories';
@@ -97,6 +97,21 @@ function buildProtectedApp(clock: FakeClock): Express {
   return app;
 }
 
+// Separate from buildProtectedApp so a broken requireAdmin can't affect the authenticate tests.
+function buildAdminApp(clock: FakeClock): Express {
+  const authenticate = createAuthenticate(new JwtTokenVerifier(TEST_JWT_SECRET, clock));
+  const app = express();
+  app.get('/admin', authenticate, requireAdmin, (_req, res) => {
+    res.json({ ok: true });
+  });
+  // requireAdmin alone: a route wired without authenticate must still not let anyone through.
+  app.get('/admin-unguarded', requireAdmin, (_req, res) => {
+    res.json({ ok: true });
+  });
+  app.use(errorHandler);
+  return app;
+}
+
 let clock: FakeClock;
 
 beforeAll(connectTestDb);
@@ -144,6 +159,50 @@ describe('authenticate rejects', () => {
 
     const pending = request(buildProtectedApp(clock)).get('/me');
     const response = await (header === undefined ? pending : pending.set('Authorization', header));
+
+    expect(response.status).toBe(401);
+    expect(response.body).toEqual(UNAUTHORIZED_BODY);
+  });
+});
+
+describe('requireAdmin', () => {
+  it('lets an admin through', async () => {
+    const admin = await createUser({ role: 'admin' });
+
+    const response = await request(buildAdminApp(clock))
+      .get('/admin')
+      .set('Authorization', `Bearer ${tokenFor(admin, new FakeClock(ISSUED_AT))}`);
+
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual({ ok: true });
+  });
+
+  it('returns 403 FORBIDDEN for a user', async () => {
+    const user = await createUser({ role: 'user' });
+
+    const response = await request(buildAdminApp(clock))
+      .get('/admin')
+      .set('Authorization', `Bearer ${tokenFor(user, new FakeClock(ISSUED_AT))}`);
+
+    expect(response.status).toBe(403);
+    expect(response.body).toEqual({
+      error: { code: 'FORBIDDEN', message: 'Admin access required' },
+    });
+  });
+
+  it('returns 401 before checking the role when there is no token', async () => {
+    const response = await request(buildAdminApp(clock)).get('/admin');
+
+    expect(response.status).toBe(401);
+    expect(response.body).toEqual(UNAUTHORIZED_BODY);
+  });
+
+  it('returns 401 when mounted without authenticate, as no caller is known', async () => {
+    const admin = await createUser({ role: 'admin' });
+
+    const response = await request(buildAdminApp(clock))
+      .get('/admin-unguarded')
+      .set('Authorization', `Bearer ${tokenFor(admin, new FakeClock(ISSUED_AT))}`);
 
     expect(response.status).toBe(401);
     expect(response.body).toEqual(UNAUTHORIZED_BODY);
