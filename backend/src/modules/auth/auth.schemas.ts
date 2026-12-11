@@ -1,5 +1,8 @@
 import { z } from 'zod';
 
+// bcrypt ignores every byte after the 72nd, so a longer password would be silently cut short (A-26).
+const BCRYPT_MAX_PASSWORD_BYTES = 72;
+
 // Unknown keys such as `role` are stripped, so they never reach the service (A-20).
 export const registerBodySchema = z.object(
   {
@@ -12,7 +15,10 @@ export const registerBodySchema = z.object(
       .pipe(z.email({ error: 'must be a valid email' })),
     password: z
       .string({ error: 'must be at least 8 characters' })
-      .min(8, { error: 'must be at least 8 characters' }),
+      .min(8, { error: 'must be at least 8 characters' })
+      .refine((password) => Buffer.byteLength(password, 'utf8') <= BCRYPT_MAX_PASSWORD_BYTES, {
+        error: 'must be at most 72 bytes',
+      }),
   },
   { error: 'must be a JSON object' },
 );
