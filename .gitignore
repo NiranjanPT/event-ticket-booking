@@ -16,3 +16,7 @@ coverage/
 # Private: assessment brief and interview prep
 .local/
 notes/
+
+# Local editor and agent settings
+.vscode/
+.claude/
