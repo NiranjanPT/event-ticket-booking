@@ -13,8 +13,8 @@
     "preview": "vite preview",
     "lint": "eslint .",
     "typecheck": "tsc -b",
-    "test": "vitest run --passWithNoTests",
-    "test:watch": "vitest"
+    "test": "node scripts/run-vitest.ts run --passWithNoTests",
+    "test:watch": "node scripts/run-vitest.ts"
   },
   "dependencies": {
     "@tanstack/react-query": "^5.108.7",
