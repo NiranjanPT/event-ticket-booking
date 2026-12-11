@@ -44,7 +44,7 @@ notes/interview-notes.md       (gitignored, Niranjan's private interview prep)
 prompts/                       raw AI chat exports, managed ONLY by the human; never read, edit or create files here
 ```
 
-## Decisions (D1-D12). Record any new decision here with its date and reason.
+## Decisions (D1-D15). Record any new decision here with its date and reason.
 1. **D1 MongoDB, not PostgreSQL.** The data is relational, but owner fluency and a fast real-DB test loop
    (in-memory replica set, no Docker on Windows) won within 2 days. D2 and D3 close the consistency gap.
 2. **D2 Booking** is one atomic conditional `findOneAndUpdate({_id, seatsAvailable: {$gte: n}, startsAt: {$gt: now}},
@@ -73,6 +73,16 @@ prompts/                       raw AI chat exports, managed ONLY by the human; n
 12. **D12 Tests**: unit tests (services with fake repositories and `FakeClock`) plus integration tests (Supertest + replica set,
     `syncIndexes()` after connect). Line coverage must be **at least 90%** on `src/modules/**`, enforced in CI.
     Frontend: TDD pure rules and interactions. Styling-only components need no test.
+    (2026-12-11, P1: `vitest.config.ts` measures all of `src/**` except `server.ts` and `config/**`, which is stricter.)
+13. **D13 Pinned toolchain versions** (2026-12-11, P1). mongodb-memory-server is pinned to MongoDB **8.2.5** in
+    `backend/package.json` (`config.mongodbMemoryServer.version`), so local tests and CI run the same mongod. Locally the binary
+    comes from `MONGOMS_SYSTEM_BINARY`, set per machine and never committed (the 8.3 download timed out twice).
+    TypeScript is pinned to `~6.0.3`, because typescript-eslint 8.75 requires `typescript <6.1`.
+14. **D14 Logging unexpected errors** (2026-12-11, P1). The error handler logs only 500s, with `console.error(err)`, so crashes show up in
+    Render's logs. Expected `AppError`s and malformed JSON are not logged. ESLint's `no-console` allows `console.error` only in
+    `src/shared/middleware/error-handler.ts`.
+15. **D15 CORS** (2026-12-11, P1). `cors({ origin: [corsOrigin] })` takes a one-item list, not a plain string. With a list, a request
+    from any other Origin gets no `Access-Control-Allow-Origin` header. With a plain string, the configured origin would be sent to every caller.
 
 ## TDD protocol (graded: follow exactly)
 For every behaviour in the approved plan:
@@ -90,9 +100,10 @@ Non-behavioural work (scaffolding, config, CI, docs) uses `chore:` / `ci:` / `do
 
 ## Git rules (the history is graded)
 - Work on `main`. **Never squash, amend, rebase or force-push.**
-- Use Conventional Commits. Every commit you make ends with **two empty lines** and then the co-author trailer, exactly:
+- Use Conventional Commits. Every commit you make ends with **two empty lines** and then the co-author trailer, exactly.
+  Always pass `--cleanup=verbatim`, because the default `strip` mode collapses the two blank lines into one:
   ```
-  git commit -F - <<'EOF'
+  git commit --cleanup=verbatim -F - <<'EOF'
   test(bookings): reject ticket counts that are not positive integers
 
   Red: 6 cases expected 400 but got 201.
@@ -108,7 +119,7 @@ Non-behavioural work (scaffolding, config, CI, docs) uses `chore:` / `ci:` / `do
 
 ## Code style
 No `any`. Named exports. Lowercase file names (`event.service.ts`). Small functions with intention-revealing names.
-Comments explain **why**, not what. No `console.log` in `src/` except the server start line. Use zod schemas
+Comments explain **why**, not what. No `console.log` in `src/` except the server start line (and `console.error` in the error handler, D14). Use zod schemas
 per module (`<feature>.schemas.ts`). Build test data with the factories in `tests/helpers/factories.ts`.
 
 ## Ports and env
