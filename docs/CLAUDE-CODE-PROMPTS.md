@@ -1,6 +1,6 @@
 # Event Ticket Booking: Claude Code build playbook (11 to 13 Dec)
 
-## How to use this playbook (same routine as SeatLock)
+## How to use this playbook 
 1. `CLAUDE.md` sits in the repo root and this file in `docs/`, both committed first. Claude Code reads
    `CLAUDE.md` every session, so each prompt already knows the stack, decisions D1 to D12, the TDD protocol and the git rules.
 2. Open VS Code on `C:\dev\event-ticket-booking`, then run `claude` in its terminal.
