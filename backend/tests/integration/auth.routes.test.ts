@@ -122,3 +122,31 @@ describe('POST /api/auth/register', () => {
     });
   });
 });
+
+describe('POST /api/auth/register with an email already in use', () => {
+  function countStoredUsers() {
+    return mongoose.connection.collection('users').countDocuments();
+  }
+
+  it.each([
+    ['the same email', 'alice@example.com'],
+    ['the same email in another case', 'ALICE@Example.com'],
+  ])('returns 409 EMAIL_TAKEN for %s', async (_case, email) => {
+    await register(alice);
+
+    const response = await register({ ...alice, name: 'Another Alice', email });
+
+    expect(response.status).toBe(409);
+    expect(response.body).toEqual({
+      error: { code: 'EMAIL_TAKEN', message: 'Email is already registered' },
+    });
+    expect(await countStoredUsers()).toBe(1);
+  });
+
+  it('lets only one of two simultaneous registrations succeed', async () => {
+    const responses = await Promise.all([register(alice), register(alice)]);
+
+    expect(responses.map((response) => response.status).sort()).toEqual([201, 409]);
+    expect(await countStoredUsers()).toBe(1);
+  });
+});
