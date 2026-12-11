@@ -8,6 +8,8 @@ import { notFoundHandler } from './shared/middleware/not-found';
 
 export interface AppOptions {
   corsOrigin: string;
+  jwtSecret: string;
+  jwtExpiresIn: string;
   // Lowered in tests to keep hashing fast; production leaves it unset and gets the default.
   bcryptCost?: number;
 }

@@ -26,4 +26,9 @@ export class MongoUserRepository implements UserRepository {
       throw error;
     }
   }
+
+  async findByEmail(email: string): Promise<User | null> {
+    const doc = await UserModel.findOne({ email });
+    return doc ? toUser(doc) : null;
+  }
 }

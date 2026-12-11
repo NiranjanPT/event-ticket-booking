@@ -10,4 +10,8 @@ export class BcryptPasswordHasher implements PasswordHasher {
   hash(password: string): Promise<string> {
     return bcrypt.hash(password, this.cost);
   }
+
+  verify(password: string, passwordHash: string): Promise<boolean> {
+    return bcrypt.compare(password, passwordHash);
+  }
 }

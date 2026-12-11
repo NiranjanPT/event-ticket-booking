@@ -4,7 +4,11 @@ const envSchema = z.object({
   PORT: z.coerce.number().int().positive().default(4000),
   MONGODB_URI: z.string().min(1),
   JWT_SECRET: z.string().min(32, 'must be at least 32 characters'),
-  JWT_EXPIRES_IN: z.string().min(1).default('1h'),
+  // A number and a unit, as jsonwebtoken expects, so a typo fails at boot instead of on the first login.
+  JWT_EXPIRES_IN: z
+    .string()
+    .regex(/^\d+[smhd]$/, 'must be a number and a unit, such as 1h or 30m')
+    .default('1h'),
   CORS_ORIGIN: z.string().min(1),
 });
 
