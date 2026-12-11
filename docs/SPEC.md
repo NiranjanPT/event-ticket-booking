@@ -53,7 +53,7 @@ The brief defines 11 endpoints. `GET /api/health` is added for deployment health
 |---|---|---|
 | register | `name` | string, trimmed, not empty |
 | register | `email` | valid email, trimmed and lowercased before it is stored or compared |
-| register | `password` | string, at least 8 characters |
+| register | `password` | string, at least 8 characters and at most 72 bytes in UTF-8. bcrypt ignores every byte after the 72nd, so a longer password would be silently cut short. |
 | register | `role` | ignored if sent; every new account is `user` |
 | login | `email`, `password` | both required strings. A wrong password and an unknown email return the **same** 401 message. |
 | create event | `code` | string, trimmed, not empty, stored uppercased |
@@ -193,6 +193,7 @@ interface Booking {
 | A-23 | When book fails for several reasons at once, the order is: 400 invalid count, then 404 unknown event, then 409 started, then 409 not enough seats. For cancel, the order is 404, then 409 `ALREADY_CANCELLED`, then 409 `EVENT_ALREADY_STARTED`. | This makes responses deterministic and testable, and follows the check order in section 1. |
 | A-24 | A request body that isn't valid JSON returns 400 `VALIDATION_ERROR`. | It is a client error and must not surface as a 500. |
 | A-25 | Only the brief's 11 endpoints plus health. There is no `GET /api/events/:id`. | The admin edit form reuses the event already loaded in the list. No behaviour is added without a requirement. |
+| A-26 | A register password longer than 72 bytes in UTF-8 returns 400 `VALIDATION_ERROR` with `details.password`. | bcrypt uses only the first 72 bytes. Without the cap, two long passwords sharing those bytes would both log in. |
 
 ## 7. Errors
 
