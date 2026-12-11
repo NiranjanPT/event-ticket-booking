@@ -1,0 +1,54 @@
+import { BcryptPasswordHasher } from '../../src/modules/auth/bcrypt-password-hasher';
+import { JwtTokenIssuer } from '../../src/modules/auth/jwt-token-issuer';
+import { UserModel } from '../../src/modules/auth/user.model';
+import type { Role } from '../../src/modules/auth/user.repository';
+import type { Clock } from '../../src/shared/clock';
+import { FakeClock } from './fake-clock';
+import { TEST_BCRYPT_COST, TEST_JWT_EXPIRES_IN, TEST_JWT_SECRET } from './test-app';
+
+export interface TestUser {
+  id: string;
+  name: string;
+  email: string;
+  role: Role;
+  // The plain password, so a test can log in as this user.
+  password: string;
+}
+
+export interface CreateUserOptions {
+  role?: Role;
+  name?: string;
+  email?: string;
+  password?: string;
+}
+
+let userCount = 0;
+
+// Writes straight through the model, bypassing API validation, so tests can create admins
+// (which registration never does) and any user state they need.
+export async function createUser(options: CreateUserOptions = {}): Promise<TestUser> {
+  userCount += 1;
+  const {
+    role = 'user',
+    name = `Test User ${userCount}`,
+    email = `user-${userCount}@example.com`,
+    password = 'password123',
+  } = options;
+
+  const passwordHash = await new BcryptPasswordHasher(TEST_BCRYPT_COST).hash(password);
+  const doc = await UserModel.create({ name, email, role, passwordHash });
+
+  return { id: doc._id.toString(), name: doc.name, email: doc.email, role: doc.role, password };
+}
+
+// Uses the production issuer, so a token accepted in tests is one the API itself would issue.
+// The clock defaults to FakeClock's default time; pass the test's own clock when it moves time.
+export function tokenFor(
+  user: Pick<TestUser, 'id' | 'role'>,
+  clock: Clock = new FakeClock(),
+): string {
+  return new JwtTokenIssuer(TEST_JWT_SECRET, TEST_JWT_EXPIRES_IN, clock).issue({
+    sub: user.id,
+    role: user.role,
+  });
+}
