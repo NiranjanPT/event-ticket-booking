@@ -61,3 +61,14 @@ A running log, by phase, of where AI output was corrected, rejected or challenge
     every other file it had edited the same way. Lesson: use a replacement function, or the editor, for text that contains `$`.
 - Claude found the cause of the intermittent Vitest failures (and probably P2's "no tests" flake). A lowercase `c:\` working directory makes the test
   files load a second copy of Vitest. It ran 8/8 failures from `c:\` against 0/8 from `C:\`. The permanent fix is left for Niranjan to decide.
+
+## P4
+- Claude found that Niranjan's requested fix ("normalise the root in the Vitest configs") could not work. It showed the evidence: `process.chdir`, `root`
+  and a worker `execArgv` in the config all still failed. Only the case of the path used to load Vitest's own entry file mattered. Niranjan then chose a
+  launcher script over documenting the problem.
+- Claude raised a trap the prompt didn't mention: tokens issued on real time but verified on a FakeClock would turn into surprise 401s once later tests move the
+  clock. Niranjan chose to inject the Clock into `JwtTokenIssuer` (one extra red/green pair).
+- Niranjan approved the plan on two conditions: show every red before committing it, and stop if any hostile-token case passed in red. All 13 failed (7 with
+  500, 6 with 200), and each red was shown before its commit.
+- Claude deviated from the plan in five small places, each explained in the P4 handoff: an extra "no subject" case, a zod schema instead of a hand-written
+  guard, the verifier interface gaining `| null` only in green C, a separate test app for `requireAdmin`, and one refactor commit.
