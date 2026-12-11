@@ -207,6 +207,21 @@ describe('POST /api/auth/login', () => {
     expect(Number(claims.exp) - Number(claims.iat)).toBe(60 * 60);
   });
 
+  it('matches the email after trimming and lowercasing it', async () => {
+    await register(alice);
+
+    const response = await login({ email: '  ALICE@Example.com ', password: alice.password });
+
+    expect(response.status).toBe(200);
+  });
+
+  it('returns 400 VALIDATION_ERROR for a whitespace-only email', async () => {
+    const response = await login({ email: '   ', password: 'password123' });
+
+    expect(response.status).toBe(400);
+    expect(response.body.error.details).toEqual({ email: 'must be a non-empty string' });
+  });
+
   it('returns the same 401 INVALID_CREDENTIALS for a wrong password and an unknown email', async () => {
     await register(alice);
 
