@@ -38,3 +38,26 @@ A running log, by phase, of where AI output was corrected, rejected or challenge
 - Claude's push failed (`curl 52 Empty reply from server`). As instructed, Claude stopped after one attempt, and Niranjan pushed by hand.
 - Claude deviated from the plan, for the better: it planned to replace oxlint by hand, then found create-vite's `--eslint` flag, which produces the agreed toolchain directly.
 - Claude did not write down a CI result. Niranjan's report of the run reached Claude with its `<green/red>` placeholders still in it, so the handoff marks the result as not reported instead of guessing.
+
+## P3
+
+- Before planning, Claude raised three points the SPEC left open:
+  - Login validation: Niranjan chose Claude's recommendation, two non-empty strings with no email format check.
+  - Uniqueness: Niranjan chose Claude's recommendation, the unique index only with no pre-check.
+  - Passwords over 72 bytes: **Claude's recommendation was rejected.** Claude suggested only documenting bcrypt's 72-byte limit.
+    Niranjan chose to reject such passwords with a 400, so a SPEC change (A-26) came first.
+- Niranjan added a point when approving the plan: `trim`/`lowercase` on the User model's email (defence in depth for the seed script), driven
+  by a test that writes through the repository. Claude added a second case with surrounding spaces, so that a failing test also asks for `trim`.
+- Niranjan asked to see every red run before its commit. Claude showed each one in chat.
+- Claude deviated from the approved plan in three places, each explained in the P3 handoff:
+  - The JWT wiring moved into green 7 so that the container still typechecked.
+  - The login schema has no `toLowerCase()`. Mongoose applies the model's setters to query filters, so the mixed-case login test already passed in red 10.
+  - There is no refactor commit.
+- Claude's mistakes:
+  - **The red 7 commit was chained behind an ungated test run.** That run printed "no tests" (the drive-letter problem below), and the commit still went through.
+    The committed test was correct, and the rerun showed the expected `service.login is not a function`. From then on, red runs and commits were separate steps.
+  - **The handoff was committed with its text duplicated** (44ef119). A scripted edit put `` $` `` into a JavaScript `String.replace` replacement, and JavaScript expands it
+    to the whole text before the match. Claude caught it in its own check of the commit size. It fixed it in a new commit (f97ce49), with no amend, and checked
+    every other file it had edited the same way. Lesson: use a replacement function, or the editor, for text that contains `$`.
+- Claude found the cause of the intermittent Vitest failures (and probably P2's "no tests" flake). A lowercase `c:\` working directory makes the test
+  files load a second copy of Vitest. It ran 8/8 failures from `c:\` against 0/8 from `C:\`. The permanent fix is left for Niranjan to decide.
