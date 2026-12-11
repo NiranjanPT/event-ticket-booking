@@ -24,7 +24,8 @@ document, this file wins. A change to it is a `docs:` commit made before the cod
 | user | any signed-in account, **including admins** | 401 `UNAUTHORIZED` | n/a |
 | admin | accounts with `role: "admin"` (created only by the seed script) | 401 `UNAUTHORIZED` | 403 `FORBIDDEN` |
 
-A token is invalid when it is missing, uses a scheme other than `Bearer`, has a bad signature, or has expired.
+A token is invalid when it is missing, uses a scheme other than `Bearer` (the scheme name is matched case-insensitively), is malformed,
+has a bad signature, is signed with an algorithm other than HS256, or has expired.
 
 ## 3. Endpoints
 
@@ -194,6 +195,7 @@ interface Booking {
 | A-24 | A request body that isn't valid JSON returns 400 `VALIDATION_ERROR`. | It is a client error and must not surface as a 500. |
 | A-25 | Only the brief's 11 endpoints plus health. There is no `GET /api/events/:id`. | The admin edit form reuses the event already loaded in the list. No behaviour is added without a requirement. |
 | A-26 | A register password longer than 72 bytes in UTF-8 returns 400 `VALIDATION_ERROR` with `details.password`. | bcrypt uses only the first 72 bytes. Without the cap, two long passwords sharing those bytes would both log in. |
+| A-27 | Tokens are verified without a database lookup. A role change or a deleted account takes effect when the current token expires (at most 1 hour). | Roles change only through the seed script, so one lookup per request would buy little. The 1-hour lifetime bounds the delay. |
 
 ## 7. Errors
 
