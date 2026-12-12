@@ -49,4 +49,6 @@ export interface EventRepository {
   // Adds the seats only if the event exists and starts after now, in one atomic update. Returns
   // the updated event, or null when either condition fails.
   addSeats(id: string, seats: number, now: Date, tx?: Transaction): Promise<Event | null>;
+  // True when an event with this id was deleted, false when there was none.
+  delete(id: string, tx?: Transaction): Promise<boolean>;
 }

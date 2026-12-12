@@ -74,6 +74,13 @@ export class EventService {
     return updated;
   }
 
+  async delete(id: string): Promise<void> {
+    const deleted = await this.deps.events.delete(id);
+    if (!deleted) {
+      throw new NotFoundError('EVENT_NOT_FOUND', 'Event not found');
+    }
+  }
+
   // The update matched nothing, so nothing was written. One read picks the error (404 before
   // 409, SPEC section 1); no write depends on it.
   private async addSeatsRefusalFor(id: string): Promise<AppError> {

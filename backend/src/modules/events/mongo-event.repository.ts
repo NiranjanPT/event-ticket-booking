@@ -126,4 +126,11 @@ export class MongoEventRepository implements EventRepository {
     );
     return doc ? toEvent(doc) : null;
   }
+
+  async delete(id: string, tx?: Transaction): Promise<boolean> {
+    // A malformed id can match no event (A-22).
+    if (!isObjectIdOrHexString(id)) return false;
+    const result = await EventModel.deleteOne({ _id: id }, { session: sessionOf(tx) });
+    return result.deletedCount === 1;
+  }
 }
