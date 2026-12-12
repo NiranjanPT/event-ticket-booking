@@ -1,5 +1,5 @@
 import type { Clock } from '../../shared/clock';
-import { ValidationError } from '../../shared/errors';
+import { NotFoundError, ValidationError } from '../../shared/errors';
 import type { Event, EventChanges, EventRepository, NewEvent } from './event.repository';
 
 export interface EventServiceDeps {
@@ -19,8 +19,12 @@ export class EventService {
     return this.deps.events.findUpcoming(this.deps.clock.now());
   }
 
-  async update(id: string, changes: EventChanges): Promise<Event | null> {
-    return this.deps.events.update(id, changes);
+  async update(id: string, changes: EventChanges): Promise<Event> {
+    const updated = await this.deps.events.update(id, changes);
+    if (!updated) {
+      throw new NotFoundError('EVENT_NOT_FOUND', 'Event not found');
+    }
+    return updated;
   }
 
   // An event that has already started could never be booked (A-3). Starting exactly now counts
