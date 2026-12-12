@@ -8,5 +8,7 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
+    // A fixed API origin for msw handlers, so tests never depend on a local .env file.
+    env: { VITE_API_URL: 'http://api.test' },
   },
 })
