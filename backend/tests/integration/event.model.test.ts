@@ -18,6 +18,14 @@ describe('EventModel on direct writes', () => {
     const stored = await mongoose.connection.collection('events').findOne();
     expect(stored?.code).toBe('JAZZ9');
   });
+
+  // SPEC section 4: name and venue are stored trimmed, whoever writes them.
+  it('trims the name and the venue', async () => {
+    await createEvent({ name: '  Jazz Night ', venue: ' Harbour Hall  ' });
+
+    const stored = await mongoose.connection.collection('events').findOne();
+    expect(stored).toMatchObject({ name: 'Jazz Night', venue: 'Harbour Hall' });
+  });
 });
 
 describe('EventModel rejects values the API would never send', () => {
