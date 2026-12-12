@@ -101,3 +101,16 @@ A running log, by phase, of where AI output was corrected, rejected or challenge
 - **Claude's slip, caught before a commit:** running Vitest with `--reporter=json` to count tests wrote a `backend/.vitest/` report into the
   repo. Claude deleted it and checked the working tree was clean.
 - Claude skipped the optional `listUpcoming → search({})` refactor. Both already share one repository method, so it would have added churn for no gain.
+
+## P7
+- Before writing any code, Claude asked Niranjan three design questions: where the ticket rule lives, when the rollback test goes red,
+  and how to make the insert fail. Niranjan chose both layers for the rule, **overrode Claude's recommendation** to keep the fix as one
+  commit (as the playbook says), and split it into atomic update → rollback red → transaction, so each mechanism has its own red.
+  Niranjan accepted `vi.spyOn` over a DI seam.
+- **Niranjan added conditions at plan approval:** the rollback spy is restored after each test and lives in its own file, every red is shown
+  before its commit, and work stops if transactions surface errors. Claude showed all 12 reds. Nothing surfaced from the transactions.
+- **Claude's plan predicted the wrong number for one red.** It said 4b would show "seats 4", but that test books 2 tickets, so the red was seats 3.
+  The real number went into the commit body.
+- **Claude's slip, caught before a commit:** an apostrophe in a comment inside an inline shell script broke the quoting during M1's green. The red
+  commit had already landed. Claude checked that the working tree was clean and wrote the model file with the editor instead.
+- Claude dropped the `tx` parameter it had planned for `findById`, because no test needed the diagnosis read to be transactional. The handoff records the change.
