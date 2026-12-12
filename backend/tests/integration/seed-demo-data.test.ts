@@ -1,9 +1,11 @@
+import mongoose from 'mongoose';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { BcryptPasswordHasher } from '../../src/modules/auth/bcrypt-password-hasher';
 import { UserModel } from '../../src/modules/auth/user.model';
 import { BookingModel } from '../../src/modules/bookings/booking.model';
 import { EventModel } from '../../src/modules/events/event.model';
 import { EVENT_CATEGORIES } from '../../src/modules/events/event.repository';
+import { DEMO_EVENTS, type DemoEvent } from '../../src/seed/demo-events';
 import { seedDemoData } from '../../src/seed/seed-demo-data';
 import { createBooking, createEvent, createUser } from '../helpers/factories';
 import { TEST_BCRYPT_COST } from '../helpers/test-app';
@@ -193,5 +195,32 @@ describe('seedDemoData run again', () => {
 
     const jazz = await EventModel.findOne({ code: 'JAZZ-NIGHT' }).lean();
     expect(jazz?.startsAt.toISOString()).toBe('2026-12-20T14:00:00.000Z');
+  });
+});
+
+// Mongoose runs the model validators on updates only when asked (D27). The seed's upserts are
+// updates, so a bad row in the demo data must still be refused, not stored.
+describe('seedDemoData runs the model validators on its upserts', () => {
+  it.each<[string, Partial<DemoEvent>]>([
+    ['a decimal price', { priceInPaise: 10.5 }],
+    ['negative seats', { seatsAvailable: -1 }],
+    // Cast through unknown: the type allows only the four categories, the database must too.
+    ['an unknown category', { category: 'opera' as unknown as DemoEvent['category'] }],
+  ])('refuses %s on a re-seed and keeps the stored event', async (_case, change) => {
+    await seed();
+    const before = await EventModel.findOne({ code: 'JAZZ-NIGHT' }).lean();
+    const events = DEMO_EVENTS.map((event) =>
+      event.code === 'JAZZ-NIGHT' ? { ...event, ...change } : event,
+    );
+
+    await expect(seedDemoData({ ...ACCOUNTS, now: NOW, hasher, events })).rejects.toThrow(
+      mongoose.Error.ValidationError,
+    );
+
+    expect(await EventModel.findOne({ code: 'JAZZ-NIGHT' }).lean()).toMatchObject({
+      priceInPaise: before?.priceInPaise,
+      seatsAvailable: before?.seatsAvailable,
+      category: before?.category,
+    });
   });
 });
