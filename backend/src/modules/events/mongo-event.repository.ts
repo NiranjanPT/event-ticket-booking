@@ -42,7 +42,15 @@ export class MongoEventRepository implements EventRepository {
   async update(id: string, changes: EventChanges): Promise<Event | null> {
     // A malformed id can match no event; checking first avoids Mongoose's CastError (A-22).
     if (!isObjectIdOrHexString(id)) return null;
-    const doc = await EventModel.findByIdAndUpdate(id, changes, { returnDocument: 'after' });
-    return doc ? toEvent(doc) : null;
+    try {
+      const doc = await EventModel.findByIdAndUpdate(id, changes, { returnDocument: 'after' });
+      return doc ? toEvent(doc) : null;
+    } catch (error) {
+      // The same unique index guards updates: no lookup first, so two edits can't race past it.
+      if (isDuplicateKeyError(error)) {
+        throw new ConflictError('EVENT_CODE_TAKEN', 'Event code is already in use');
+      }
+      throw error;
+    }
   }
 }
