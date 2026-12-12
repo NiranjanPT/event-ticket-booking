@@ -1,4 +1,5 @@
 import { Route, Routes } from 'react-router'
+import { Layout } from '../components/layout'
 import { AdminPage } from '../features/admin/admin-page'
 import { LoginPage } from '../features/auth/login-page'
 import { RegisterPage } from '../features/auth/register-page'
@@ -17,10 +18,12 @@ export function AppRoutes() {
         <Route path="register" element={<RegisterPage />} />
       </Route>
       <Route element={<ProtectedRoute />}>
-        <Route index element={<EventsPage />} />
-        <Route path="bookings" element={<MyBookingsPage />} />
-        <Route element={<AdminRoute />}>
-          <Route path="admin" element={<AdminPage />} />
+        <Route element={<Layout />}>
+          <Route index element={<EventsPage />} />
+          <Route path="bookings" element={<MyBookingsPage />} />
+          <Route element={<AdminRoute />}>
+            <Route path="admin" element={<AdminPage />} />
+          </Route>
         </Route>
       </Route>
       <Route path="*" element={<NotFoundPage />} />
