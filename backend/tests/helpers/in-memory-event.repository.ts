@@ -92,4 +92,15 @@ export class InMemoryEventRepository implements EventRepository {
     this.saved[index] = added;
     return added;
   }
+
+  // The transaction each delete ran in.
+  readonly deleteTransactions: (Transaction | undefined)[] = [];
+
+  async delete(id: string, tx?: Transaction): Promise<boolean> {
+    this.deleteTransactions.push(tx);
+    const index = this.saved.findIndex((event) => event.id === id);
+    if (index === -1) return false;
+    this.saved.splice(index, 1);
+    return true;
+  }
 }

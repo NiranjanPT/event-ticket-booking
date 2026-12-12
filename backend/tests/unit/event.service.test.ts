@@ -264,6 +264,35 @@ describe('EventService.addSeats', () => {
   );
 });
 
+describe('EventService.delete', () => {
+  let events: InMemoryEventRepository;
+  let service: EventService;
+
+  beforeEach(() => {
+    events = new InMemoryEventRepository();
+    service = serviceWith(events);
+  });
+
+  it('deletes the event', async () => {
+    const kept = await events.create({ ...rockNight, code: 'KEEP1' });
+    const doomed = await events.create(rockNight);
+
+    await service.delete(doomed.id);
+
+    expect(events.saved).toEqual([kept]);
+  });
+
+  it('throws NotFoundError EVENT_NOT_FOUND when no event has the id', async () => {
+    const deleting = service.delete('missing');
+
+    await expect(deleting).rejects.toThrow(NotFoundError);
+    await expect(deleting).rejects.toMatchObject({
+      code: 'EVENT_NOT_FOUND',
+      message: 'Event not found',
+    });
+  });
+});
+
 describe('EventService.search', () => {
   it("asks the repository for the upcoming events after the clock's now with the filters", async () => {
     const events = new InMemoryEventRepository();
