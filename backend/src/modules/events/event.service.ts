@@ -1,4 +1,5 @@
 import type { Clock } from '../../shared/clock';
+import type { ConfirmedBookingCheck } from './confirmed-booking-check';
 import { type AppError, ConflictError, NotFoundError, ValidationError } from '../../shared/errors';
 import type {
   Event,
@@ -17,6 +18,7 @@ import {
 export interface EventServiceDeps {
   events: EventRepository;
   clock: Clock;
+  confirmedBookings: ConfirmedBookingCheck;
 }
 
 // A-12: a whole number from 1 to the cap. Number.isInteger is false for strings and null too, so
@@ -75,6 +77,11 @@ export class EventService {
   }
 
   async delete(id: string): Promise<void> {
+    // A-13: confirmed ticket holders must not lose their event. Cancelled bookings don't block
+    // the delete; they then show event: null (D10).
+    if (await this.deps.confirmedBookings.hasConfirmedBookings(id)) {
+      throw new ConflictError('EVENT_HAS_BOOKINGS', 'Event has confirmed bookings');
+    }
     const deleted = await this.deps.events.delete(id);
     if (!deleted) {
       throw new NotFoundError('EVENT_NOT_FOUND', 'Event not found');

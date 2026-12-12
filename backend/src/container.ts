@@ -40,11 +40,13 @@ export function buildContainer(options: ContainerOptions): Container {
     tokens: new JwtTokenIssuer(options.jwtSecret, options.jwtExpiresIn, clock),
   });
 
+  // One instance of each repository, shared by both services.
   const events = new MongoEventRepository();
-  const eventService = new EventService({ events, clock });
+  const bookings = new MongoBookingRepository();
+  const eventService = new EventService({ events, clock, confirmedBookings: bookings });
   const bookingService = new BookingService({
     events,
-    bookings: new MongoBookingRepository(),
+    bookings,
     unitOfWork: new MongoUnitOfWork(),
     clock,
   });

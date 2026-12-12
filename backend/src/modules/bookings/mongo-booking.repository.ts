@@ -1,6 +1,7 @@
 import { type HydratedDocument, isObjectIdOrHexString, Types } from 'mongoose';
 import { sessionOf } from '../../shared/mongo-unit-of-work';
 import type { Transaction } from '../../shared/unit-of-work';
+import type { ConfirmedBookingCheck } from '../events/confirmed-booking-check';
 import type { EventFields } from '../events/event.model';
 import { toEvent } from '../events/mongo-event.repository';
 import { type BookingFields, BookingModel } from './booking.model';
@@ -42,7 +43,7 @@ function toRecord(doc: HydratedDocument<BookingFields>): BookingRecord {
   };
 }
 
-export class MongoBookingRepository implements BookingRepository {
+export class MongoBookingRepository implements BookingRepository, ConfirmedBookingCheck {
   async create(booking: NewBooking, tx?: Transaction): Promise<Booking> {
     // The array form is the one that accepts a session.
     const [doc] = await BookingModel.create(
@@ -96,5 +97,13 @@ export class MongoBookingRepository implements BookingRepository {
     if (!isObjectIdOrHexString(id)) return null;
     const doc = await BookingModel.findOne({ _id: id, user: userId });
     return doc ? toRecord(doc) : null;
+  }
+
+  async hasConfirmedBookings(eventId: string, tx?: Transaction): Promise<boolean> {
+    if (!isObjectIdOrHexString(eventId)) return false;
+    const found = await BookingModel.exists({ event: eventId, status: 'confirmed' }).session(
+      sessionOf(tx) ?? null,
+    );
+    return found !== null;
   }
 }
