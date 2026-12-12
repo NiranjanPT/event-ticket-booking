@@ -13,6 +13,12 @@ const nonNegativeInteger = () =>
 const category = () =>
   z.enum(EVENT_CATEGORIES, { error: `must be one of ${EVENT_CATEGORIES.join(', ')}` });
 
+// An offset such as +05:30 is accepted; the Date holds the same instant, stored in UTC.
+const isoDateTime = () =>
+  z.iso
+    .datetime({ offset: true, error: 'must be an ISO-8601 date-time' })
+    .transform((value) => new Date(value));
+
 // Unknown keys are stripped. Whether startsAt is in the future depends on the clock, so the
 // service checks that, not this schema (D5).
 export const createEventBodySchema = z.object(
@@ -22,10 +28,7 @@ export const createEventBodySchema = z.object(
     name: requiredText(),
     venue: requiredText(),
     category: category(),
-    // An offset such as +05:30 is accepted; the Date holds the same instant, stored in UTC.
-    startsAt: z.iso
-      .datetime({ offset: true, error: 'must be an ISO-8601 date-time' })
-      .transform((value) => new Date(value)),
+    startsAt: isoDateTime(),
     priceInPaise: nonNegativeInteger(),
     seatsAvailable: nonNegativeInteger(),
   },
@@ -50,8 +53,16 @@ const searchTerm = () =>
   z.string().trim().max(100, { error: 'must be at most 100 characters' }).optional();
 
 // The search filters arrive as query-string values. Unknown parameters are stripped.
-export const searchEventsQuerySchema = z.object({
-  name: searchTerm(),
-  venue: searchTerm(),
-  category: category().optional(),
-});
+export const searchEventsQuerySchema = z
+  .object({
+    name: searchTerm(),
+    venue: searchTerm(),
+    category: category().optional(),
+    // Inclusive bounds on startsAt (A-14).
+    from: isoDateTime().optional(),
+    to: isoDateTime().optional(),
+  })
+  .refine(({ from, to }) => !from || !to || from <= to, {
+    path: ['from'],
+    error: 'must not be after to',
+  });

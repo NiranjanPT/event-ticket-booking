@@ -41,7 +41,12 @@ function containsText(term: string) {
 
 // Every filter that was given narrows the query further (AND, A-14).
 function toQuery(after: Date, filters: EventFilters): QueryFilter<EventFields> {
-  const query: QueryFilter<EventFields> = { startsAt: { $gt: after } };
+  // Upcoming only, even when the from/to range reaches into the past (A-15).
+  const startsAt: { $gt: Date; $gte?: Date; $lte?: Date } = { $gt: after };
+  if (filters.from) startsAt.$gte = filters.from;
+  if (filters.to) startsAt.$lte = filters.to;
+
+  const query: QueryFilter<EventFields> = { startsAt };
   if (filters.name) query.name = containsText(filters.name);
   if (filters.venue) query.venue = containsText(filters.venue);
   if (filters.category) query.category = filters.category;
