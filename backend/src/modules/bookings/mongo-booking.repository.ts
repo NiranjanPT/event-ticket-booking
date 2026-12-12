@@ -99,11 +99,11 @@ export class MongoBookingRepository implements BookingRepository, ConfirmedBooki
     return doc ? toRecord(doc) : null;
   }
 
-  async hasConfirmedBookings(eventId: string, tx?: Transaction): Promise<boolean> {
+  async hasConfirmedBookings(eventId: string, tx: Transaction): Promise<boolean> {
     if (!isObjectIdOrHexString(eventId)) return false;
-    const found = await BookingModel.exists({ event: eventId, status: 'confirmed' }).session(
-      sessionOf(tx) ?? null,
-    );
+    const found = await BookingModel.exists({ event: eventId, status: 'confirmed' }).setOptions({
+      session: sessionOf(tx),
+    });
     return found !== null;
   }
 }

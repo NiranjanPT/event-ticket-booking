@@ -42,7 +42,7 @@ describe('DELETE /api/events/:id racing a booking', () => {
       .mockImplementationOnce(async function (
         this: MongoBookingRepository,
         eventId: string,
-        tx?: Transaction,
+        tx: Transaction,
       ) {
         const answer = await realCheck.call(this, eventId, tx); // false: no bookings yet
         await request(app)
