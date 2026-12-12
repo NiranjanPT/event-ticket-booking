@@ -48,23 +48,43 @@ function toNewEvent(event: DemoEvent, now: Date): NewEvent {
   return { ...fields, startsAt: startsAtFor(event, now) };
 }
 
+interface UpsertOutcome {
+  upsertedCount: number;
+  matchedCount: number;
+}
+
+function tally(outcomes: UpsertOutcome[]): SeedCounts {
+  return {
+    created: outcomes.reduce((sum, outcome) => sum + outcome.upsertedCount, 0),
+    updated: outcomes.reduce((sum, outcome) => sum + outcome.matchedCount, 0),
+  };
+}
+
 // Writes through the Mongoose models: the seed is an infrastructure script, not a service, and
-// admins can only come from here (D9).
+// admins can only come from here (D9). Every write is an upsert keyed by a unique field, so a
+// re-run resets the demo data in place: ids stay, and bookings keep pointing at their event.
 export async function seedDemoData(options: SeedOptions): Promise<SeedResult> {
   const accounts: { name: string; role: Role; credentials: DemoAccountCredentials }[] = [
     { name: 'Demo Admin', role: 'admin', credentials: options.admin },
     { name: 'Demo User', role: 'user', credentials: options.user },
   ];
+  const userOutcomes: UpsertOutcome[] = [];
   for (const { name, role, credentials } of accounts) {
     const passwordHash = await options.hasher.hash(credentials.password);
-    await UserModel.create({ name, email: credentials.email, passwordHash, role });
+    userOutcomes.push(
+      await UserModel.updateOne(
+        { email: credentials.email },
+        { $set: { name, passwordHash, role } },
+        { upsert: true },
+      ),
+    );
   }
 
-  const events = options.events ?? DEMO_EVENTS;
-  await EventModel.create(events.map((event) => toNewEvent(event, options.now)));
+  const eventOutcomes: UpsertOutcome[] = [];
+  for (const demoEvent of options.events ?? DEMO_EVENTS) {
+    const { code, ...fields } = toNewEvent(demoEvent, options.now);
+    eventOutcomes.push(await EventModel.updateOne({ code }, { $set: fields }, { upsert: true }));
+  }
 
-  return {
-    users: { created: accounts.length, updated: 0 },
-    events: { created: events.length, updated: 0 },
-  };
+  return { users: tally(userOutcomes), events: tally(eventOutcomes) };
 }
