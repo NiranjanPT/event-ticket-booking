@@ -83,3 +83,31 @@ describe('POST /api/events as an admin', () => {
     expect(response.body.startsAt).toBe('2026-12-24T14:30:00.000Z');
   });
 });
+
+describe('POST /api/events access', () => {
+  it('returns 401 UNAUTHORIZED without a token and stores nothing', async () => {
+    const response = await request(app).post('/api/events').send(rockNight);
+
+    expect(response.status).toBe(401);
+    expect(response.body.error.code).toBe('UNAUTHORIZED');
+    expect(await findStoredEvents()).toHaveLength(0);
+  });
+
+  it('returns 403 FORBIDDEN for a user and stores nothing', async () => {
+    const response = await createEventAs('user', rockNight);
+
+    expect(response.status).toBe(403);
+    expect(response.body).toEqual({
+      error: { code: 'FORBIDDEN', message: 'Admin access required' },
+    });
+    expect(await findStoredEvents()).toHaveLength(0);
+  });
+
+  // The role is checked before the body (SPEC section 1), so a user learns nothing about validation.
+  it('returns 403 for a user even when the body is invalid', async () => {
+    const response = await createEventAs('user', { name: 'No code' });
+
+    expect(response.status).toBe(403);
+    expect(response.body.error.code).toBe('FORBIDDEN');
+  });
+});
