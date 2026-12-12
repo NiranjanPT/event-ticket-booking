@@ -176,6 +176,28 @@ describe('EventService.update with a new startsAt', () => {
   });
 });
 
+describe('EventService.addSeats', () => {
+  let events: InMemoryEventRepository;
+  let service: EventService;
+
+  beforeEach(() => {
+    events = new InMemoryEventRepository();
+    service = new EventService({ events, clock: new FakeClock(NOW) });
+  });
+
+  it("adds the seats to the event at the clock's now and returns the updated event", async () => {
+    const stored = await events.create({ ...rockNight, seatsAvailable: 5 });
+
+    const updated = await service.addSeats(stored.id, 3);
+
+    expect(updated).toEqual({ ...stored, seatsAvailable: 8 });
+    expect(events.saved[0].seatsAvailable).toBe(8);
+    expect(events.addSeatsCalls).toEqual([
+      { id: stored.id, seats: 3, now: new Date(NOW), tx: undefined },
+    ]);
+  });
+});
+
 describe('EventService.search', () => {
   it("asks the repository for the upcoming events after the clock's now with the filters", async () => {
     const events = new InMemoryEventRepository();

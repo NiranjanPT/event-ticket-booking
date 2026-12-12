@@ -76,4 +76,17 @@ export class InMemoryEventRepository implements EventRepository {
     this.saved[index] = reserved;
     return reserved;
   }
+
+  // Every addSeats call, with the instant and transaction it was given.
+  readonly addSeatsCalls: { id: string; seats: number; now: Date; tx?: Transaction }[] = [];
+
+  // The same conditions as the Mongo update: the event exists and has not started.
+  async addSeats(id: string, seats: number, now: Date, tx?: Transaction): Promise<Event | null> {
+    this.addSeatsCalls.push({ id, seats, now, tx });
+    const index = this.saved.findIndex((event) => event.id === id && event.startsAt > now);
+    if (index === -1) return null;
+    const added = { ...this.saved[index], seatsAvailable: this.saved[index].seatsAvailable + seats };
+    this.saved[index] = added;
+    return added;
+  }
 }
