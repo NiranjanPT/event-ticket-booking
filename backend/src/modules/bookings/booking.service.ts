@@ -19,6 +19,11 @@ export interface BookingRequest {
   tickets: number;
 }
 
+export interface CancelRequest {
+  userId: string;
+  bookingId: string;
+}
+
 // BR-2: a whole number of at least 1. Number.isInteger is false for strings and null too, so a
 // caller that bypasses the types is refused as well.
 function assertValidTicketCount(tickets: number): void {
@@ -60,6 +65,19 @@ export class BookingService {
         tx,
       );
     });
+  }
+
+  async cancel({ userId, bookingId }: CancelRequest): Promise<Booking> {
+    const now = this.deps.clock.now();
+    const record = await this.deps.bookings.cancel(bookingId, userId, now);
+    if (!record) {
+      // Another user's booking is reported as missing, so its id is never confirmed (A-10).
+      throw new NotFoundError('BOOKING_NOT_FOUND', 'Booking not found');
+    }
+    // BR-5: the tickets go back to the event's seats.
+    const event = await this.deps.events.addSeats(record.eventId, record.tickets, now);
+    const { eventId: _eventId, ...booking } = record;
+    return { ...booking, event: event && toEventSummary(event) };
   }
 
   // The caller's own bookings only: the user id comes from the token, never from the request.

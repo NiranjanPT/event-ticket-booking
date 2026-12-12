@@ -1,10 +1,16 @@
-import { type HydratedDocument, Types } from 'mongoose';
+import { type HydratedDocument, isObjectIdOrHexString, Types } from 'mongoose';
 import { sessionOf } from '../../shared/mongo-unit-of-work';
 import type { Transaction } from '../../shared/unit-of-work';
 import type { EventFields } from '../events/event.model';
 import { toEvent } from '../events/mongo-event.repository';
 import { type BookingFields, BookingModel } from './booking.model';
-import type { Booking, BookingRepository, EventSummary, NewBooking } from './booking.repository';
+import type {
+  Booking,
+  BookingRecord,
+  BookingRepository,
+  EventSummary,
+  NewBooking,
+} from './booking.repository';
 import { toEventSummary } from './event-summary';
 
 // The stored fields a Booking shows, whether the event was populated or not.
@@ -14,6 +20,19 @@ function toBooking(doc: StoredBooking, event: EventSummary | null): Booking {
   return {
     id: doc._id.toString(),
     event,
+    tickets: doc.tickets,
+    unitPriceInPaise: doc.unitPriceInPaise,
+    totalPriceInPaise: doc.totalPriceInPaise,
+    status: doc.status,
+    bookedAt: doc.bookedAt,
+    cancelledAt: doc.cancelledAt,
+  };
+}
+
+function toRecord(doc: HydratedDocument<BookingFields>): BookingRecord {
+  return {
+    id: doc._id.toString(),
+    eventId: doc.event.toString(),
     tickets: doc.tickets,
     unitPriceInPaise: doc.unitPriceInPaise,
     totalPriceInPaise: doc.totalPriceInPaise,
@@ -53,5 +72,23 @@ export class MongoBookingRepository implements BookingRepository {
       .populate<{ event: HydratedDocument<EventFields> | null }>('event');
     // A booking outlives a deleted event and then shows event: null (D10).
     return docs.map((doc) => toBooking(doc, doc.event && toEventSummary(toEvent(doc.event))));
+  }
+
+  async cancel(
+    id: string,
+    userId: string,
+    at: Date,
+    tx?: Transaction,
+  ): Promise<BookingRecord | null> {
+    // A malformed id can match no booking (A-22).
+    if (!isObjectIdOrHexString(id)) return null;
+    // Owner, status and the change are one operation on one document: of two cancels at once,
+    // only the first still finds the booking confirmed (D3, A-11).
+    const doc = await BookingModel.findOneAndUpdate(
+      { _id: id, user: userId, status: 'confirmed' },
+      { status: 'cancelled', cancelledAt: at },
+      { returnDocument: 'after', session: sessionOf(tx) },
+    );
+    return doc ? toRecord(doc) : null;
   }
 }

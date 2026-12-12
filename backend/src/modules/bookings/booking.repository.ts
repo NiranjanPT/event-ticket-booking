@@ -27,6 +27,11 @@ export interface Booking {
   cancelledAt: Date | null;
 }
 
+// A booking as stored: its event's id instead of the summary, and still no owner.
+export interface BookingRecord extends Omit<Booking, 'event'> {
+  eventId: string;
+}
+
 export interface NewBooking {
   userId: string;
   event: EventSummary;
@@ -42,4 +47,7 @@ export interface BookingRepository {
   create(booking: NewBooking, tx?: Transaction): Promise<Booking>;
   // The user's bookings, newest bookedAt first (SPEC endpoint 10).
   findByUser(userId: string): Promise<Booking[]>;
+  // Cancels the user's booking only if it is still confirmed, in one conditional update (D3).
+  // Returns the cancelled booking, or null when this user has no confirmed booking with this id.
+  cancel(id: string, userId: string, at: Date, tx?: Transaction): Promise<BookingRecord | null>;
 }
