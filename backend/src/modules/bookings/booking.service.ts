@@ -1,5 +1,5 @@
 import type { Clock } from '../../shared/clock';
-import { ValidationError } from '../../shared/errors';
+import { NotFoundError, ValidationError } from '../../shared/errors';
 import type { EventRepository } from '../events/event.repository';
 import type { Booking, BookingRepository } from './booking.repository';
 
@@ -34,7 +34,10 @@ export class BookingService {
 
   async book({ userId, eventId, tickets }: BookingRequest): Promise<Booking> {
     assertValidTicketCount(tickets);
-    const event = (await this.deps.events.findById(eventId))!;
+    const event = await this.deps.events.findById(eventId);
+    if (!event) {
+      throw new NotFoundError('EVENT_NOT_FOUND', 'Event not found');
+    }
     await this.deps.events.saveSeatsAvailable(eventId, event.seatsAvailable - tickets);
     return this.deps.bookings.create({
       userId,
