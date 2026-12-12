@@ -1,10 +1,17 @@
 import { http, HttpResponse } from 'msw'
-import { describe, expect, it } from 'vitest'
+import { toast } from 'sonner'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { sessionStore } from '../features/auth/session-store'
 import { aSession } from '../test/fixtures'
 import { server } from '../test/msw-server'
 import { ApiError } from './api-error'
 import { apiRequest } from './http'
+
+vi.mock('sonner', () => ({ toast: { error: vi.fn() } }))
+
+afterEach(() => {
+  vi.clearAllMocks()
+})
 
 const API = 'http://api.test'
 
@@ -161,5 +168,53 @@ describe('apiRequest failures', () => {
     const error = await failureOf(apiRequest('/api/events'))
 
     expect(error).toMatchObject({ status: 0, code: 'NETWORK_ERROR', message: 'Could not reach the server. Please try again.' })
+  })
+})
+
+describe('apiRequest on 401', () => {
+  const unauthorized = () =>
+    HttpResponse.json({ error: { code: 'UNAUTHORIZED', message: 'Authentication required' } }, { status: 401 })
+
+  it('ends the session and says why when a request that carried a token gets 401', async () => {
+    sessionStore.save(aSession())
+    recordRequests(unauthorized)
+
+    await expect(apiRequest('/api/bookings/me')).rejects.toMatchObject({ status: 401, code: 'UNAUTHORIZED' })
+
+    expect(sessionStore.get()).toBeNull()
+    expect(toast.error).toHaveBeenCalledWith('Your session has expired. Please log in again.')
+  })
+
+  it('keeps the session when a request sent without a token (auth: false) gets 401', async () => {
+    const session = aSession()
+    sessionStore.save(session)
+    recordRequests(() =>
+      HttpResponse.json({ error: { code: 'INVALID_CREDENTIALS', message: 'Invalid email or password' } }, { status: 401 }),
+    )
+
+    await expect(
+      apiRequest('/api/auth/login', { method: 'POST', body: { email: 'a@b.c', password: 'wrong' }, auth: false }),
+    ).rejects.toMatchObject({ code: 'INVALID_CREDENTIALS' })
+
+    expect(sessionStore.get()).toEqual(session)
+    expect(toast.error).not.toHaveBeenCalled()
+  })
+
+  it('shows no expiry message when there was no session', async () => {
+    recordRequests(unauthorized)
+
+    await expect(apiRequest('/api/events')).rejects.toMatchObject({ status: 401 })
+
+    expect(toast.error).not.toHaveBeenCalled()
+  })
+
+  it('keeps the session on 403, which is about the role, not the token', async () => {
+    const session = aSession()
+    sessionStore.save(session)
+    recordRequests(() => HttpResponse.json({ error: { code: 'FORBIDDEN', message: 'Admin access required' } }, { status: 403 }))
+
+    await expect(apiRequest('/api/events', { method: 'POST', body: {} })).rejects.toMatchObject({ status: 403 })
+
+    expect(sessionStore.get()).toEqual(session)
   })
 })
