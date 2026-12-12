@@ -1,6 +1,7 @@
 import '@testing-library/jest-dom/vitest'
 import { cleanup } from '@testing-library/react'
 import { afterAll, afterEach, beforeAll } from 'vitest'
+import { sessionStore } from '../features/auth/session-store'
 import { server } from './msw-server'
 
 beforeAll(() => {
@@ -11,6 +12,7 @@ beforeAll(() => {
 afterEach(() => {
   cleanup()
   server.resetHandlers()
+  sessionStore.clear()
   localStorage.clear()
 })
 
