@@ -44,7 +44,7 @@ notes/interview-notes.md       (gitignored, Niranjan's private interview prep)
 prompts/                       raw AI chat exports, managed ONLY by the human; never read, edit or create files here
 ```
 
-## Decisions (D1-D27). Record any new decision here with its date and reason.
+## Decisions (D1-D31). Record any new decision here with its date and reason.
 1. **D1 MongoDB, not PostgreSQL.** The data is relational, but owner fluency and a fast real-DB test loop
    (in-memory replica set, no Docker on Windows) won within 2 days. D2 and D3 close the consistency gap.
 2. **D2 Booking** is one atomic conditional `findOneAndUpdate({_id, seatsAvailable: {$gte: n}, startsAt: {$gt: now}},
@@ -138,6 +138,27 @@ prompts/                       raw AI chat exports, managed ONLY by the human; n
     The model has no future-date rule, so `createEvent` can create started and sold-out events. `MongoEventRepository` maps error 11000
     to 409 `EVENT_CODE_TAKEN`, so there is no lookup first. Mongoose runs these validators on updates only with `runValidators: true`
     (P6 update, P9 seed upserts).
+28. **D28 Event update validation and check order** (2026-12-12, P6).
+    - `updateEventBodySchema` is `createEventBodySchema.omit({ seatsAvailable }).partial()`, so every create rule applies to the fields that are sent.
+    - A `seatsAvailable` key is rejected through `z.never()` (`details.seatsAvailable`), not stripped, so an admin never believes a seat change was saved.
+    - A refine needs at least one field (`details.body`). Unknown keys are stripped first, so `{ sponsor }` counts as empty.
+    - The order 400 → 404 → 409 comes from the layers: the controller parses the body, the service checks a new `startsAt` (D25) before the
+      repository call, and the repository returns `null` (unknown or malformed id, `isObjectIdOrHexString`), which the service turns into 404
+      `EVENT_NOT_FOUND`. An unknown id never reaches the unique index, so 404 beats 409.
+    - A-4: only a sent `startsAt` is checked, so a started event can still be edited.
+29. **D29 Updates run the model validators** (2026-12-12, P6). `findByIdAndUpdate(id, changes, { returnDocument: 'after', runValidators: true })`.
+    One `toCodeConflict` helper maps 11000 → 409 `EVENT_CODE_TAKEN` for both create and update, with no lookup first. Keeping its own code
+    (any case) is the same document, so the index raises nothing.
+30. **D30 Search** (2026-12-12, P6).
+    - The list and search share one repository method, `findUpcoming(after, filters?)`, with the same sort (D26). So a search with no filters is
+      the list by construction (A-16).
+    - Each query field goes through `queryParam(rule)`: `''` → absent, then `z.string()` (an array from a repeated key → "must be given at most
+      once"), piped into the field rule. Express 5's default `simple` query parser never builds nested objects.
+    - `name`/`venue` are trimmed and capped at 100. Prices are digits only, then `Number.isSafeInteger`. Unknown params are ignored.
+      These rules were agreed with Niranjan and recorded in SPEC 3.1.
+    - Price bounds are compared with `!== undefined`, because `maxPrice=0` is a real bound.
+31. **D31 Hand-written `escapeRegex`** (2026-12-12, P6). `src/shared/escape-regex.ts` escapes `\ ^ $ . * + ? ( ) [ ] { } |`. `RegExp.escape`
+    (ES2025) exists only from Node 24, and `engines` allows Node 22.18. The repository builds `{ $regex: escapeRegex(term), $options: 'i' }`.
 
 ## TDD protocol (graded: follow exactly)
 For every behaviour in the approved plan:
