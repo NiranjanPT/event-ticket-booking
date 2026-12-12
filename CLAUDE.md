@@ -44,7 +44,7 @@ notes/interview-notes.md       (gitignored, Niranjan's private interview prep)
 prompts/                       raw AI chat exports, managed ONLY by the human; never read, edit or create files here
 ```
 
-## Decisions (D1-D48). Record any new decision here with its date and reason.
+## Decisions (D1-D54). Record any new decision here with its date and reason.
 1. **D1 MongoDB, not PostgreSQL.** The data is relational, but owner fluency and a fast real-DB test loop
    (in-memory replica set, no Docker on Windows) won within 2 days. D2 and D3 close the consistency gap.
 2. **D2 Booking** is one atomic conditional `findOneAndUpdate({_id, seatsAvailable: {$gte: n}, startsAt: {$gt: now}},
@@ -278,6 +278,47 @@ prompts/                       raw AI chat exports, managed ONLY by the human; n
   - How it would be added: express-rate-limit keyed by IP + email, 5 per 15 min, `trust proxy` 1, and a Redis store for several instances.
 - **Rule wording moved out of the schemas** (2026-12-12, P9, R5). `bookings/booking-rules.ts` and `events/event-rules.ts` hold the
   `INVALID_*` pairs, `*_RULE` messages and `MAX_SEATS_PER_REQUEST`, imported by schemas, controllers and services. Services no longer load zod.
+49. **D49 One session store outside React; a 401 ends the session** (2026-12-12, P10).
+    - `features/auth/session-store.ts` `createSessionStore(storage, now)`, with `get`, `save`, `clear` and `subscribe`. The default
+      `sessionStore` sits on `localStorage` under `event-booking.session`. `AuthProvider` reads it with `useSyncExternalStore`.
+    - Every storage call is in try/catch. If a write fails, the session lives in memory for the tab.
+    - On load, malformed JSON, a wrong shape or an expired token (`lib/jwt.ts` `isTokenExpired`, reading `exp` only, with no signature
+      check) count as logged out, and the entry is removed. An unreadable token counts as expired.
+    - `api/http.ts` clears the store and shows a toast when a request that **carried a token** gets 401. Login and register pass
+      `auth: false`, send no token, and so never end a session. The guards re-render and `ProtectedRoute` redirects to `/login`,
+      with no page reload.
+    - Whenever the session ends, `AuthProvider` calls `queryClient.clear()`, so the next user never sees cached data.
+    - Expiry is checked on load, not on a timer. A token that expires while a tab is open is caught by the first 401.
+50. **D50 Money and dates in the UI** (2026-12-12, P10). `formatMoney(0)` is `"Free"`. Any other amount uses en-IN INR (`₹1,23,45,678.00`).
+    `formatDateTime(iso, timeZone?)` builds `Thu, 24 Dec 2026, 8:00 pm` from `formatToParts`, because ICU versions punctuate en-IN
+    differently (Node 24's ICU 78 writes `24 Dec, 2026`). Tests pass a time zone, and the app passes none (the browser's zone).
+51. **D51 Route guards and the way back** (2026-12-12, P10).
+    - `ProtectedRoute` → `/login` with `state.from`. `AdminRoute` (inside it) sends a `user` to `/`. `GuestRoute` sends a signed-in
+      visitor to `state.from`, or `/`.
+    - Pages never navigate after login: saving the session makes `GuestRoute` redirect, so there are no two redirects racing.
+    - The `Layout` navbar wraps only the signed-in pages. `*` is a 404 outside every guard.
+    - `canBook`/`canCancel` (`lib/booking-rules.ts`) return `{ ok } | { ok: false, reason }`, where the reason is the button label,
+      in A-23's order.
+52. **D52 The API is the only validator** (2026-12-12, P10). Forms use `noValidate`.
+    - `fieldErrorsOf(error)` gives `details`, shown under each `TextField` (`aria-invalid` + `aria-describedby`).
+    - `formErrorOf(error)` gives the message of any other `ApiError` in a `role="alert"` `FormError`.
+    - `ApiError` adds two client codes: `NETWORK_ERROR` (status 0, when fetch rejected) and `UNEXPECTED_RESPONSE` (a non-envelope
+      error body, such as a proxy 502).
+    - Register returns no token (A-21), so the page logs in right after. If that fails, it goes to `/login` with a toast, not an error,
+      because a retry would hit `EMAIL_TAKEN`.
+53. **D53 Frontend layout and tests** (2026-12-12, P10).
+    - File names are kebab-case, including components (`login-page.tsx`). `auth-context.ts` (the context and `useAuth`) is split from
+      `auth-provider.tsx` for react-refresh.
+    - Tests sit next to the code. The test helpers are:
+      - `src/test/fixtures.ts`, which includes `aToken`, a JWT-shaped string with a fake signature;
+      - `record-requests.ts`;
+      - `render-app.tsx`, which mirrors `main.tsx` with a `MemoryRouter`.
+    - msw 3 renamed `onUnhandledRequest` to `onUnhandledFrame`. It is set to `'error'`, and no handler is installed by default.
+    - `vite.config.ts` `test.env` sets `VITE_API_URL=http://api.test`.
+54. **D54 Query retry policy** (2026-12-12, P10, set by Niranjan). `api/retry-policy.ts` `shouldRetry(failureCount, error)` retries only
+    an `ApiError` with status 0 or 5xx, while `failureCount < 2`. TanStack passes 0 after the first failure, so this means at most
+    2 retries. A 4xx is never retried.
+    - It is wired as `queries.retry` in `main.tsx`. Mutations keep the default of no retry, so a booking is never sent twice.
 
 ## TDD protocol (graded: follow exactly)
 For every behaviour in the approved plan:
