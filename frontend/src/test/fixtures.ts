@@ -1,4 +1,5 @@
-import type { Booking, Event } from '../api/types'
+import type { Booking, Event, User } from '../api/types'
+import type { Session } from '../features/auth/session-store'
 
 export function anEvent(overrides: Partial<Event> = {}): Event {
   return {
@@ -49,4 +50,16 @@ export function aTokenWithPayload(payload: object): string {
 // A token that expires at the given instant (an hour from the real clock by default).
 export function aToken({ expiresAt = new Date(Date.now() + 60 * 60 * 1000) }: { expiresAt?: Date } = {}): string {
   return aTokenWithPayload({ sub: '665f1c2b9a1e4b00aaaaaaaa', role: 'user', exp: Math.floor(expiresAt.getTime() / 1000) })
+}
+
+export function aUser(overrides: Partial<User> = {}): User {
+  return { id: '665f1c2b9a1e4b00aaaaaaaa', name: 'Asha Rao', email: 'asha@example.com', role: 'user', ...overrides }
+}
+
+export function anAdmin(overrides: Partial<User> = {}): User {
+  return aUser({ id: '665f1c2b9a1e4b00bbbbbbbb', name: 'Dev Admin', email: 'admin@example.com', role: 'admin', ...overrides })
+}
+
+export function aSession({ user = aUser(), token = aToken() }: { user?: User; token?: string } = {}): Session {
+  return { token, user }
 }
