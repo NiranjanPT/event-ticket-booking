@@ -1,5 +1,6 @@
 import { screen, within } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import userEvent from '@testing-library/user-event'
+import { describe, expect, it, vi } from 'vitest'
 import type { Booking } from '../../api/types'
 import { formatDateTime } from '../../lib/date-time'
 import { errorBody, stubEndpoint } from '../../test/api-handlers'
@@ -18,9 +19,10 @@ const STARTED = aBooking({ id: 'b3', event: { ...UPCOMING, id: 'ev3', code: 'OLD
 const REMOVED = aBooking({ id: 'b4', event: null, status: 'cancelled', tickets: 1, totalPriceInPaise: 149900 })
 
 async function renderBookings(bookings: Booking[]) {
-  stubEndpoint('get', '/api/bookings/me', bookings)
+  const listCalls = stubEndpoint('get', '/api/bookings/me', bookings)
   renderApp({ route: '/bookings', session: aSession() })
   if (bookings.length > 0) await screen.findAllByRole('article')
+  return { listCalls }
 }
 
 function card(name: string) {
@@ -81,6 +83,49 @@ describe('MyBookingsPage', () => {
       expect(card('Old Gig').queryByRole('button', { name: 'Cancel booking' })).not.toBeInTheDocument()
       expect(card('Old Gig').getByText('Event started')).toBeInTheDocument()
       expect(card('Event removed').queryByRole('button', { name: 'Cancel booking' })).not.toBeInTheDocument()
+    })
+  })
+
+  describe('cancelling', () => {
+    async function askToCancel() {
+      const result = await renderBookings([CONFIRMED])
+      await userEvent.click(card('Monsoon Jazz Night').getByRole('button', { name: 'Cancel booking' }))
+      return { ...result, dialog: within(screen.getByRole('dialog', { name: 'Cancel this booking?' })) }
+    }
+
+    it('asks first, naming the event, and Keep booking sends nothing', async () => {
+      const cancelCalls = stubEndpoint('post', '/api/bookings/b1/cancel', CONFIRMED)
+      const { dialog } = await askToCancel()
+
+      expect(dialog.getByText(/Monsoon Jazz Night/)).toBeInTheDocument()
+      expect(dialog.getByRole('button', { name: 'Keep booking' })).toHaveFocus()
+      await userEvent.click(dialog.getByRole('button', { name: 'Keep booking' }))
+
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+      expect(cancelCalls).toHaveLength(0)
+    })
+
+    it('cancels on confirm, says so and reloads the bookings', async () => {
+      const cancelCalls = stubEndpoint('post', '/api/bookings/b1/cancel', { ...CONFIRMED, status: 'cancelled' })
+      const { dialog, listCalls } = await askToCancel()
+
+      await userEvent.click(dialog.getByRole('button', { name: 'Yes, cancel it' }))
+
+      expect(await screen.findByText('Booking cancelled')).toBeInTheDocument()
+      expect(cancelCalls).toHaveLength(1)
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+      await vi.waitFor(() => expect(listCalls).toHaveLength(2))
+    })
+
+    it('shows a 409 as a toast and reloads the bookings', async () => {
+      stubEndpoint('post', '/api/bookings/b1/cancel', errorBody('ALREADY_CANCELLED', 'This booking is already cancelled'), 409)
+      const { dialog, listCalls } = await askToCancel()
+
+      await userEvent.click(dialog.getByRole('button', { name: 'Yes, cancel it' }))
+
+      expect(await screen.findByText('This booking is already cancelled')).toBeInTheDocument()
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+      await vi.waitFor(() => expect(listCalls).toHaveLength(2))
     })
   })
 })
