@@ -1,0 +1,96 @@
+import { screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { http, HttpResponse } from 'msw'
+import { describe, expect, it } from 'vitest'
+import { aToken, aUser } from '../../test/fixtures'
+import { server } from '../../test/msw-server'
+import { API } from '../../test/record-requests'
+import { renderApp } from '../../test/render-app'
+import { sessionStore } from './session-store'
+
+const token = aToken()
+const user = aUser({ name: 'Asha Rao', email: 'asha@example.com' })
+
+// Answers register and login separately and records the body each one received, in order.
+function answerAuth({
+  register = () => HttpResponse.json({ user }, { status: 201 }),
+  login = () => HttpResponse.json({ token, user }),
+}: { register?: () => Response | Promise<Response>; login?: () => Response | Promise<Response> } = {}) {
+  const calls: { endpoint: string; body: unknown }[] = []
+  server.use(
+    http.post(`${API}/api/auth/register`, async ({ request }) => {
+      calls.push({ endpoint: 'register', body: await request.json() })
+      return register()
+    }),
+    http.post(`${API}/api/auth/login`, async ({ request }) => {
+      calls.push({ endpoint: 'login', body: await request.json() })
+      return login()
+    }),
+  )
+  return calls
+}
+
+async function fillAndSubmit() {
+  await userEvent.type(screen.getByLabelText('Name'), 'Asha Rao')
+  await userEvent.type(screen.getByLabelText('Email'), 'asha@example.com')
+  await userEvent.type(screen.getByLabelText('Password'), 'secret-pass')
+  await userEvent.click(screen.getByRole('button', { name: 'Create account' }))
+}
+
+describe('RegisterPage', () => {
+  it('has labelled name, email and password inputs and a link to log in', () => {
+    renderApp({ route: '/register' })
+
+    expect(screen.getByLabelText('Name')).toHaveAttribute('type', 'text')
+    expect(screen.getByLabelText('Email')).toHaveAttribute('type', 'email')
+    expect(screen.getByLabelText('Password')).toHaveAttribute('type', 'password')
+    expect(screen.getByRole('link', { name: 'Log in' })).toHaveAttribute('href', '/login')
+  })
+
+  it('registers, then logs in with the same credentials and opens the events page', async () => {
+    const calls = answerAuth()
+    renderApp({ route: '/register' })
+
+    await fillAndSubmit()
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Upcoming events' })).toBeInTheDocument()
+    expect(calls).toEqual([
+      { endpoint: 'register', body: { name: 'Asha Rao', email: 'asha@example.com', password: 'secret-pass' } },
+      { endpoint: 'login', body: { email: 'asha@example.com', password: 'secret-pass' } },
+    ])
+    expect(sessionStore.get()).toEqual({ token, user })
+  })
+
+  it('disables the button while the account is being created', async () => {
+    let answer!: () => void
+    const answered = new Promise<void>((resolve) => {
+      answer = resolve
+    })
+    answerAuth({
+      register: async () => {
+        await answered
+        return HttpResponse.json({ user }, { status: 201 })
+      },
+    })
+    renderApp({ route: '/register' })
+
+    await fillAndSubmit()
+
+    expect(await screen.findByRole('button', { name: 'Creating account…' })).toBeDisabled()
+    answer()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Upcoming events' })).toBeInTheDocument()
+  })
+
+  it('sends the user to the login page with a note when the automatic login fails', async () => {
+    answerAuth({
+      login: () => HttpResponse.json({ error: { code: 'INTERNAL_ERROR', message: 'Something went wrong' } }, { status: 500 }),
+    })
+    renderApp({ route: '/register' })
+
+    await fillAndSubmit()
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Log in' })).toBeInTheDocument()
+    expect(await screen.findByText('Account created. Please log in.')).toBeInTheDocument()
+    expect(sessionStore.get()).toBeNull()
+  })
+})
