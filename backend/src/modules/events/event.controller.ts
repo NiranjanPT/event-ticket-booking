@@ -1,6 +1,6 @@
 import type { Request, Response } from 'express';
 import { parseOrThrow } from '../../shared/validation';
-import { createEventBodySchema } from './event.schemas';
+import { createEventBodySchema, updateEventBodySchema } from './event.schemas';
 import type { EventService } from './event.service';
 
 // Translates HTTP to service calls and back; no business rules live here (D4).
@@ -17,5 +17,11 @@ export class EventController {
     const body = parseOrThrow(createEventBodySchema, req.body);
     const event = await this.eventService.create(body);
     res.status(201).json(event);
+  };
+
+  update = async (req: Request<{ id: string }>, res: Response): Promise<void> => {
+    const changes = parseOrThrow(updateEventBodySchema, req.body);
+    const event = await this.eventService.update(req.params.id, changes);
+    res.status(200).json(event);
   };
 }

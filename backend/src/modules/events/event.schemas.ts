@@ -30,3 +30,6 @@ export const createEventBodySchema = z.object(
   },
   { error: 'must be a JSON object' },
 );
+
+// Any subset of the create fields, with the same rules. seatsAvailable is not one of them (D11).
+export const updateEventBodySchema = createEventBodySchema.omit({ seatsAvailable: true }).partial();
