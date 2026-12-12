@@ -1,4 +1,5 @@
 import type { Clock } from '../../shared/clock';
+import type { UnitOfWork } from '../../shared/unit-of-work';
 import type { ConfirmedBookingCheck } from './confirmed-booking-check';
 import { type AppError, ConflictError, NotFoundError, ValidationError } from '../../shared/errors';
 import type {
@@ -19,6 +20,7 @@ export interface EventServiceDeps {
   events: EventRepository;
   clock: Clock;
   confirmedBookings: ConfirmedBookingCheck;
+  unitOfWork: UnitOfWork;
 }
 
 // A-12: a whole number from 1 to the cap. Number.isInteger is false for strings and null too, so
@@ -77,15 +79,20 @@ export class EventService {
   }
 
   async delete(id: string): Promise<void> {
-    // A-13: confirmed ticket holders must not lose their event. Cancelled bookings don't block
-    // the delete; they then show event: null (D10).
-    if (await this.deps.confirmedBookings.hasConfirmedBookings(id)) {
-      throw new ConflictError('EVENT_HAS_BOOKINGS', 'Event has confirmed bookings');
-    }
-    const deleted = await this.deps.events.delete(id);
-    if (!deleted) {
-      throw new NotFoundError('EVENT_NOT_FOUND', 'Event not found');
-    }
+    // The check and the delete run in one transaction. A booking always writes the event
+    // document, and so does the delete, so a booking that commits after the check makes the
+    // delete hit a write conflict; the unit of work then runs again and the check sees it.
+    await this.deps.unitOfWork.run(async (tx) => {
+      // A-13: confirmed ticket holders must not lose their event. Cancelled bookings don't
+      // block the delete; they then show event: null (D10).
+      if (await this.deps.confirmedBookings.hasConfirmedBookings(id, tx)) {
+        throw new ConflictError('EVENT_HAS_BOOKINGS', 'Event has confirmed bookings');
+      }
+      const deleted = await this.deps.events.delete(id, tx);
+      if (!deleted) {
+        throw new NotFoundError('EVENT_NOT_FOUND', 'Event not found');
+      }
+    });
   }
 
   // The update matched nothing, so nothing was written. One read picks the error (404 before

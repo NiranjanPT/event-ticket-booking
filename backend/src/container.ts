@@ -43,13 +43,14 @@ export function buildContainer(options: ContainerOptions): Container {
   // One instance of each repository, shared by both services.
   const events = new MongoEventRepository();
   const bookings = new MongoBookingRepository();
-  const eventService = new EventService({ events, clock, confirmedBookings: bookings });
-  const bookingService = new BookingService({
+  const unitOfWork = new MongoUnitOfWork();
+  const eventService = new EventService({
     events,
-    bookings,
-    unitOfWork: new MongoUnitOfWork(),
     clock,
+    confirmedBookings: bookings,
+    unitOfWork,
   });
+  const bookingService = new BookingService({ events, bookings, unitOfWork, clock });
 
   return {
     authController: new AuthController(authService),
