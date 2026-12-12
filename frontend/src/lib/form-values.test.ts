@@ -1,10 +1,9 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { isoToLocalDateTime, localDateTimeToIso, localDateToIso, paiseToRupees, rupeesToPaise } from './form-values'
 
-const originalTz = process.env.TZ
-
+// Node reads TZ again whenever it changes, so each test can pick its zone.
 afterEach(() => {
-  process.env.TZ = originalTz
+  vi.unstubAllEnvs()
 })
 
 describe('rupeesToPaise', () => {
@@ -41,17 +40,17 @@ describe('paiseToRupees', () => {
 
 describe('localDateToIso', () => {
   it('gives the start of the local day with the local offset', () => {
-    process.env.TZ = 'Asia/Kolkata'
+    vi.stubEnv('TZ', 'Asia/Kolkata')
     expect(localDateToIso('2026-12-24', 'start')).toBe('2026-12-24T00:00:00+05:30')
   })
 
   it('gives the last second of the local day as the end', () => {
-    process.env.TZ = 'Asia/Kolkata'
+    vi.stubEnv('TZ', 'Asia/Kolkata')
     expect(localDateToIso('2026-12-24', 'end')).toBe('2026-12-24T23:59:59+05:30')
   })
 
   it('writes a zone west of UTC with a minus sign', () => {
-    process.env.TZ = 'America/New_York'
+    vi.stubEnv('TZ', 'America/New_York')
     expect(localDateToIso('2026-12-24', 'start')).toBe('2026-12-24T00:00:00-05:00')
   })
 
@@ -62,7 +61,7 @@ describe('localDateToIso', () => {
 
 describe('datetime-local values', () => {
   it('turns a local date-time into a UTC ISO instant', () => {
-    process.env.TZ = 'Asia/Kolkata'
+    vi.stubEnv('TZ', 'Asia/Kolkata')
     expect(localDateTimeToIso('2026-12-24T20:00')).toBe('2026-12-24T14:30:00.000Z')
   })
 
@@ -72,7 +71,7 @@ describe('datetime-local values', () => {
   })
 
   it('turns an ISO instant into the local value a datetime-local input expects', () => {
-    process.env.TZ = 'Asia/Kolkata'
+    vi.stubEnv('TZ', 'Asia/Kolkata')
     expect(isoToLocalDateTime('2026-12-24T14:30:00.000Z')).toBe('2026-12-24T20:00')
   })
 })
