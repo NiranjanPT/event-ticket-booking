@@ -53,7 +53,7 @@ jobs:
           retention-days: 14
 
   frontend:
-    name: Frontend (lint, typecheck, tests, build)
+    name: Frontend (lint, typecheck, tests with coverage, build)
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -70,8 +70,17 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm run typecheck
-      - run: npm test
+      - run: npm run test:coverage
       - run: npm run build
+
+      # Frontend coverage is reported for review only; there is no threshold.
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: frontend-coverage
+          path: frontend/coverage/
+          retention-days: 14
 
   deploy-api:
     name: Deploy API to Render
