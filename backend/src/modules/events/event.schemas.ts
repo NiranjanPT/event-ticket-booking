@@ -14,7 +14,8 @@ const nonNegativeInteger = () =>
 // service checks that, not this schema (D5).
 export const createEventBodySchema = z.object(
   {
-    code: requiredText(),
+    // Uppercased so codes differing only in case count as the same code (A-2).
+    code: requiredText().toUpperCase(),
     name: requiredText(),
     venue: requiredText(),
     category: z.enum(EVENT_CATEGORIES, {
