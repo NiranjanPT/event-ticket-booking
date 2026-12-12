@@ -5,6 +5,7 @@ import { toast } from 'sonner'
 import { register } from '../../api/auth'
 import type { RegisterRequest } from '../../api/types'
 import { useAuth } from './auth-context'
+import { fieldErrorsOf, formErrorOf } from './form-errors'
 
 export function RegisterPage() {
   const { login } = useAuth()
@@ -28,6 +29,9 @@ export function RegisterPage() {
     },
   })
 
+  const fieldErrors = fieldErrorsOf(registerMutation.error)
+  const formError = formErrorOf(registerMutation.error)
+
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     registerMutation.mutate({ name, email, password })
@@ -37,6 +41,11 @@ export function RegisterPage() {
     <main className="mx-auto max-w-sm px-6 py-16">
       <h1 className="text-2xl font-semibold text-slate-900">Create an account</h1>
       <form onSubmit={handleSubmit} noValidate className="mt-6 space-y-4">
+        {formError && (
+          <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">
+            {formError}
+          </p>
+        )}
         <div>
           <label htmlFor="register-name" className="block text-sm font-medium text-slate-700">
             Name
@@ -47,8 +56,15 @@ export function RegisterPage() {
             autoComplete="name"
             value={name}
             onChange={(event) => setName(event.target.value)}
+            aria-invalid={fieldErrors.name ? true : undefined}
+            aria-describedby={fieldErrors.name ? 'register-name-error' : undefined}
             className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2"
           />
+          {fieldErrors.name && (
+            <p id="register-name-error" className="mt-1 text-sm text-red-700">
+              {fieldErrors.name}
+            </p>
+          )}
         </div>
         <div>
           <label htmlFor="register-email" className="block text-sm font-medium text-slate-700">
@@ -60,8 +76,15 @@ export function RegisterPage() {
             autoComplete="email"
             value={email}
             onChange={(event) => setEmail(event.target.value)}
+            aria-invalid={fieldErrors.email ? true : undefined}
+            aria-describedby={fieldErrors.email ? 'register-email-error' : undefined}
             className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2"
           />
+          {fieldErrors.email && (
+            <p id="register-email-error" className="mt-1 text-sm text-red-700">
+              {fieldErrors.email}
+            </p>
+          )}
         </div>
         <div>
           <label htmlFor="register-password" className="block text-sm font-medium text-slate-700">
@@ -73,8 +96,15 @@ export function RegisterPage() {
             autoComplete="new-password"
             value={password}
             onChange={(event) => setPassword(event.target.value)}
+            aria-invalid={fieldErrors.password ? true : undefined}
+            aria-describedby={fieldErrors.password ? 'register-password-error' : undefined}
             className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2"
           />
+          {fieldErrors.password && (
+            <p id="register-password-error" className="mt-1 text-sm text-red-700">
+              {fieldErrors.password}
+            </p>
+          )}
         </div>
         <button
           type="submit"
