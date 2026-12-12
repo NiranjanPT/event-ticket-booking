@@ -56,6 +56,13 @@ class InMemoryBookingRepository implements BookingRepository {
     const { userId: _owner, ...cancelled } = record;
     return { ...cancelled };
   }
+
+  async findOwned(id: string, userId: string): Promise<BookingRecord | null> {
+    const record = this.records.find((stored) => stored.id === id && stored.userId === userId);
+    if (!record) return null;
+    const { userId: _owner, ...owned } = record;
+    return { ...owned };
+  }
 }
 
 const rockNight: NewEvent = {
@@ -258,5 +265,32 @@ describe('BookingService.cancel', () => {
     });
     expect(seatsOf(event)).toBe(3);
     expect(bookings.records[0].status).toBe('confirmed');
+  });
+
+  // A-11: the second cancel matches nothing and must not give the seats back again.
+  it('throws ALREADY_CANCELLED for a second cancel and gives the seats back only once', async () => {
+    const event = await givenEvent({ seatsAvailable: 5 });
+    const booked = await service.book({ userId: 'user-1', eventId: event.id, tickets: 2 });
+    await service.cancel({ userId: 'user-1', bookingId: booked.id });
+
+    const again = service.cancel({ userId: 'user-1', bookingId: booked.id });
+
+    await expect(again).rejects.toThrow(ConflictError);
+    await expect(again).rejects.toMatchObject({
+      code: 'ALREADY_CANCELLED',
+      message: 'Booking is already cancelled',
+    });
+    expect(seatsOf(event)).toBe(5);
+  });
+
+  // A-23: "not found" comes before "already cancelled", so another user's cancelled booking is 404.
+  it("throws BOOKING_NOT_FOUND for another user's cancelled booking", async () => {
+    const event = await givenEvent();
+    const booked = await service.book({ userId: 'user-1', eventId: event.id, tickets: 2 });
+    await service.cancel({ userId: 'user-1', bookingId: booked.id });
+
+    const cancelling = service.cancel({ userId: 'user-2', bookingId: booked.id });
+
+    await expect(cancelling).rejects.toMatchObject({ code: 'BOOKING_NOT_FOUND' });
   });
 });
