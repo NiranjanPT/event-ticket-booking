@@ -24,6 +24,14 @@ describe('BookingModel', () => {
     expect(indexes.map((index) => index.key)).toContainEqual({ user: 1 });
   });
 
+  // Deleting an event checks its confirmed bookings inside a transaction (A-13); without this
+  // index that check reads every booking.
+  it('has an index on event and status', async () => {
+    const indexes = await BookingModel.listIndexes();
+
+    expect(indexes.map((index) => index.key)).toContainEqual({ event: 1, status: 1 });
+  });
+
   it('stores a booking written through the factory as confirmed and not cancelled', async () => {
     await createBooking({ tickets: 2, unitPriceInPaise: 1000 });
 
