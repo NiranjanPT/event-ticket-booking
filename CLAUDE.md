@@ -44,7 +44,7 @@ notes/interview-notes.md       (gitignored, Niranjan's private interview prep)
 prompts/                       raw AI chat exports, managed ONLY by the human; never read, edit or create files here
 ```
 
-## Decisions (D1-D42). Record any new decision here with its date and reason.
+## Decisions (D1-D48). Record any new decision here with its date and reason.
 1. **D1 MongoDB, not PostgreSQL.** The data is relational, but owner fluency and a fast real-DB test loop
    (in-memory replica set, no Docker on Windows) won within 2 days. D2 and D3 close the consistency gap.
 2. **D2 Booking** is one atomic conditional `findOneAndUpdate({_id, seatsAvailable: {$gte: n}, startsAt: {$gt: now}},
@@ -173,7 +173,7 @@ prompts/                       raw AI chat exports, managed ONLY by the human; n
     - The controller parses `{ tickets: z.int().min(1) }`.
     - `BookingService` guards `Number.isInteger(tickets) && tickets >= 1` (BR-2), which also refuses strings and null from callers that
       bypass the types.
-    - Both answer with the same `INVALID_TICKET_COUNT` code, message and `details.tickets`, kept in `booking.schemas.ts`.
+    - Both answer with the same `INVALID_TICKET_COUNT` code, message and `details.tickets`, kept in `booking-rules.ts` (moved from `booking.schemas.ts` in P9).
     - `parseOrThrow(schema, input, failure?)` takes an optional `{ code, message }` (default `VALIDATION_ERROR` / "Request validation
       failed"). P8 reuses it for `INVALID_SEAT_COUNT`.
 34. **D34 Booking is one conditional update plus a diagnosis read** (2026-12-12, P7).
@@ -199,7 +199,7 @@ prompts/                       raw AI chat exports, managed ONLY by the human; n
     - Plan B (D2) was not needed.
 
 37. **D37 The seat rule in two layers, capped at 10 000** (2026-12-12, P8, cap and layers chosen by Niranjan).
-    - `event.schemas.ts` holds `MAX_SEATS_PER_REQUEST = 10_000`, `INVALID_SEAT_COUNT`, `SEATS_RULE` and `SEATS_CAP_RULE`.
+    - `event-rules.ts` (moved from `event.schemas.ts` in P9) holds `MAX_SEATS_PER_REQUEST = 10_000`, `INVALID_SEAT_COUNT`, `SEATS_RULE` and `SEATS_CAP_RULE`.
     - The controller parses `addSeatsBodySchema` (`z.int().min(1).max(10_000)`) with `parseOrThrow(..., INVALID_SEAT_COUNT)`.
       zod's own safe-integer bound fires before `max` for 2^53, so `z.int`'s error function maps every `too_big` to the cap message.
     - `EventService.addSeats` guards with `assertValidSeatCount` and the same code (like D33).
@@ -237,6 +237,47 @@ prompts/                       raw AI chat exports, managed ONLY by the human; n
     - `createBooking` takes a fixed `id`, like `createEvent`.
 42. **D42 Bookings index on `{ event: 1, status: 1 }`** (2026-12-12, P8). The delete check runs inside a transaction, and without this index it
     would read every booking.
+43. **D43 Seed: idempotent upserts through the models** (2026-12-12, P9).
+    - `src/seed/seed-demo-data.ts` `seedDemoData({ admin, user, now, hasher, events = DEMO_EVENTS })` upserts users by email and events by code
+      (`updateOne` with `{ upsert: true, runValidators: true }`). It returns `{ users, events }` as `{ created, updated }` from
+      `upsertedCount` / `matchedCount`.
+    - It writes through the Mongoose models: the seed is an infrastructure adapter, not a service, so D5 doesn't apply. `now` and the hasher are
+      injected (tests use cost 4, `scripts/seed.ts` passes `DEFAULT_BCRYPT_COST` 10).
+    - `src/seed/demo-events.ts` holds 8 events, two per category, prices 0 to 499900 paise, one with 3 seats and one sold out.
+      `startsAt` = the **IST** date of `now` + `daysFromNow` (3 to 60), at `istHour:istMinute` IST, so the demo stays upcoming with round times.
+    - A re-run resets every demo field (name, venue, category, price, seats, startsAt; account name, role, password) and keeps each `_id`,
+      so existing bookings still point at their event. **Consequence:** seats are reset even while confirmed demo bookings exist, and a
+      later cancel adds seats above the seeded value. Acceptable for a demo reset (asked for by Niranjan).
+    - TDD story: naive insert → the second-run red (E11000) → upserts → the validators red (10.5 stored) → `runValidators`.
+44. **D44 Seed environment** (2026-12-12, P9). `src/seed/seed-env.ts` `loadSeedEnv()` validates `MONGODB_URI` and the four `SEED_*` keys.
+    - It reuses `registerBodySchema.shape.email` / `.password`, so the demo accounts follow the registration rules (8+ characters,
+      at most 72 bytes, emails trimmed and lowercased).
+    - Empty counts as missing (an unset Actions secret arrives as `''`). The admin and user emails must differ, or the user upsert would demote the admin.
+    - The thrown message lists keys and rule messages only, never values. `scripts/seed.ts` prints counts only, or `Seed refused: …` /
+      `Seed failed: …`, with exit code 1.
+45. **D45 Seed workflow** (2026-12-12, P9). `.github/workflows/seed.yml` is `workflow_dispatch` only, `contents: read`, in a `seed` concurrency
+    group. It runs `npm ci` with `MONGOMS_DISABLE_POSTINSTALL=1` (no mongod download), then `npm run seed`, with `MONGODB_URI` and the
+    `SEED_*` values from Actions secrets.
+46. **D46 Unreadable bodies are client errors** (2026-12-12, P9, SPEC A-24). express.json()'s own errors (exposed http-errors with a 4xx
+    `status` and a `type`) were reaching the 500 branch.
+    - `isBodyReadError` in the error handler maps 413 to `PAYLOAD_TOO_LARGE`, and any other (415 charset or encoding, 400 aborted) to 400
+      `VALIDATION_ERROR` "Request body could not be read".
+    - Neither is logged. Malformed JSON keeps its own message. Body errors come before 401, because the body is read before any route runs.
+47. **D47 Token claims: `sub` must be a user id** (2026-12-12, P9, SPEC section 2). `JwtTokenVerifier`'s zod claims require
+    `sub` to match `/^[0-9a-f]{24}$/`.
+    - A signed token with another `sub` is one more 401, instead of a CastError (500) in `/bookings/me` or cancel. It needs the secret, so it was
+      unreachable by attackers, but the verifier now fails closed on shape.
+48. **D48 Login does the same bcrypt work for an unknown email** (2026-12-12, P9, SPEC A-31, added by Niranjan).
+    - `AuthService` hashes a dummy password once, lazily (`dummyHash ??= hasher.hash(…)`), with its own hasher, so at the production cost.
+      It verifies an unknown email's password against it before throwing the same `INVALID_CREDENTIALS`.
+    - The `!user` check stays, so a match on the dummy never logs anyone in. Unit-tested with a recording fake hasher (calls, not timing).
+- **No rate limit on login (P9 review, R12, agreed with Niranjan).**
+  - Why not: it needs a new library and a 429 code. Behind Render's proxy, `trust proxy` must be exact, or callers share one bucket or spoof
+    `X-Forwarded-For`. The in-memory store resets on every deploy. bcrypt cost 10 already slows each guess.
+  - It goes in the README's known limitations.
+  - How it would be added: express-rate-limit keyed by IP + email, 5 per 15 min, `trust proxy` 1, and a Redis store for several instances.
+- **Rule wording moved out of the schemas** (2026-12-12, P9, R5). `bookings/booking-rules.ts` and `events/event-rules.ts` hold the
+  `INVALID_*` pairs, `*_RULE` messages and `MAX_SEATS_PER_REQUEST`, imported by schemas, controllers and services. Services no longer load zod.
 
 ## TDD protocol (graded: follow exactly)
 For every behaviour in the approved plan:
