@@ -1,4 +1,4 @@
-import type { RequestHandler } from 'express';
+import type { Request, RequestHandler } from 'express';
 import { ForbiddenError, UnauthorizedError } from '../../shared/errors';
 import type { TokenVerifier } from './token-verifier';
 import type { Role } from './user.repository';
@@ -40,3 +40,12 @@ export const requireAdmin: RequestHandler = (req, _res, next) => {
   }
   next();
 };
+
+// How handlers read the caller. req.user is optional in its type, and a handler wired without
+// authenticate must answer 401 rather than run with no caller (fails closed, like requireAdmin).
+export function authenticatedUser(req: Request): AuthUser {
+  if (!req.user) {
+    throw authenticationRequired();
+  }
+  return req.user;
+}
