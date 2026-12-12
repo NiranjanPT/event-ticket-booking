@@ -14,6 +14,7 @@ export function createEventRouter(
   router.get('/search', controller.search);
   router.post('/', requireAdmin, controller.create);
   router.put('/:id', requireAdmin, controller.update);
+  router.delete('/:id', requireAdmin, controller.delete);
   router.post('/:id/add-seats', requireAdmin, controller.addSeats);
   return router;
 }
