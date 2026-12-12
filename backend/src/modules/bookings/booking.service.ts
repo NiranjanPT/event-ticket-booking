@@ -1,5 +1,5 @@
 import type { Clock } from '../../shared/clock';
-import { NotFoundError, ValidationError } from '../../shared/errors';
+import { ConflictError, NotFoundError, ValidationError } from '../../shared/errors';
 import type { EventRepository } from '../events/event.repository';
 import type { Booking, BookingRepository } from './booking.repository';
 
@@ -37,6 +37,10 @@ export class BookingService {
     const event = await this.deps.events.findById(eventId);
     if (!event) {
       throw new NotFoundError('EVENT_NOT_FOUND', 'Event not found');
+    }
+    // BR-3. Starting exactly now counts as started (SPEC section 1), hence <=.
+    if (event.startsAt.getTime() <= this.deps.clock.now().getTime()) {
+      throw new ConflictError('EVENT_ALREADY_STARTED', 'Event has already started');
     }
     await this.deps.events.saveSeatsAvailable(eventId, event.seatsAvailable - tickets);
     return this.deps.bookings.create({
