@@ -1,4 +1,5 @@
 import { type RequestHandler, Router } from 'express';
+import { requireAdmin } from '../auth/auth.middleware';
 import type { EventController } from './event.controller';
 
 export function createEventRouter(
@@ -9,6 +10,6 @@ export function createEventRouter(
   // Every events endpoint needs a signed-in caller (SPEC A-1), so the check sits on the router.
   router.use(authenticate);
   router.get('/', controller.list);
-  router.post('/', controller.create);
+  router.post('/', requireAdmin, controller.create);
   return router;
 }
