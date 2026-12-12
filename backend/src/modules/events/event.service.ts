@@ -1,5 +1,5 @@
 import type { Clock } from '../../shared/clock';
-import { NotFoundError, ValidationError } from '../../shared/errors';
+import { type AppError, ConflictError, NotFoundError, ValidationError } from '../../shared/errors';
 import type {
   Event,
   EventChanges,
@@ -43,11 +43,25 @@ export class EventService {
   }
 
   async addSeats(id: string, seats: number): Promise<Event> {
-    const updated = await this.deps.events.addSeats(id, seats, this.deps.clock.now());
+    const now = this.deps.clock.now();
+    // The started check and the increment are one atomic update, like booking (D2).
+    const updated = await this.deps.events.addSeats(id, seats, now);
     if (!updated) {
-      throw new NotFoundError('EVENT_NOT_FOUND', 'Event not found');
+      throw await this.addSeatsRefusalFor(id);
     }
     return updated;
+  }
+
+  // The update matched nothing, so nothing was written. One read picks the error (404 before
+  // 409, SPEC section 1); no write depends on it.
+  private async addSeatsRefusalFor(id: string): Promise<AppError> {
+    const event = await this.deps.events.findById(id);
+    if (!event) {
+      return new NotFoundError('EVENT_NOT_FOUND', 'Event not found');
+    }
+    // Seats added to a started event could never be sold (A-9). The event exists, so the
+    // update failed on startsAt <= now.
+    return new ConflictError('EVENT_ALREADY_STARTED', 'Event has already started');
   }
 
   // An event that has already started could never be booked (A-3). Starting exactly now counts
