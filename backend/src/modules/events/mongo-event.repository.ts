@@ -90,6 +90,8 @@ export class MongoEventRepository implements EventRepository {
   }
 
   async findById(id: string): Promise<Event | null> {
+    // A malformed id can match no event (A-22).
+    if (!isObjectIdOrHexString(id)) return null;
     const doc = await EventModel.findById(id);
     return doc ? toEvent(doc) : null;
   }
