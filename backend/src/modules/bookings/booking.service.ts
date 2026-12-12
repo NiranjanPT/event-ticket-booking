@@ -1,7 +1,7 @@
 import type { Clock } from '../../shared/clock';
 import { type AppError, ConflictError, NotFoundError, ValidationError } from '../../shared/errors';
-import type { EventRepository } from '../events/event.repository';
-import type { Booking, BookingRepository } from './booking.repository';
+import type { Event, EventRepository } from '../events/event.repository';
+import type { Booking, BookingRepository, EventSummary } from './booking.repository';
 import type { UnitOfWork } from '../../shared/unit-of-work';
 import { INVALID_TICKET_COUNT, TICKETS_RULE } from './booking.schemas';
 
@@ -28,6 +28,17 @@ function assertValidTicketCount(tickets: number): void {
   }
 }
 
+// What the booking shows of its event (SPEC 3.2).
+function toEventSummary(event: Event): EventSummary {
+  return {
+    id: event.id,
+    code: event.code,
+    name: event.name,
+    venue: event.venue,
+    startsAt: event.startsAt,
+  };
+}
+
 export class BookingService {
   constructor(private readonly deps: BookingServiceDeps) {}
 
@@ -48,13 +59,7 @@ export class BookingService {
       return this.deps.bookings.create(
         {
           userId,
-          event: {
-            id: event.id,
-            code: event.code,
-            name: event.name,
-            venue: event.venue,
-            startsAt: event.startsAt,
-          },
+          event: toEventSummary(event),
           tickets,
           // From the document the update returned: the price when the seats were taken (BR-4).
           unitPriceInPaise: event.priceInPaise,
