@@ -68,20 +68,25 @@ export class BookingService {
   }
 
   async cancel({ userId, bookingId }: CancelRequest): Promise<Booking> {
+    // Read once, outside the unit of work, so a retried attempt uses the same instant.
     const now = this.deps.clock.now();
-    const record = await this.deps.bookings.cancel(bookingId, userId, now);
-    if (!record) {
-      throw await this.cancelRefusalFor(bookingId, userId);
-    }
-    // BR-5: the tickets go back to the event's seats, only while it has not started. The
-    // booking exists and is confirmed, so its event exists too: deleting an event with confirmed
-    // bookings is refused (A-13). A null update therefore means the event has started.
-    const event = await this.deps.events.addSeats(record.eventId, record.tickets, now);
-    if (!event) {
-      throw new ConflictError('EVENT_ALREADY_STARTED', 'Event has already started');
-    }
-    const { eventId: _eventId, ...booking } = record;
-    return { ...booking, event: toEventSummary(event) };
+    // Cancelling and returning the seats commit together or not at all (BR-5): when the event
+    // refuses the seats, the throw rolls back the booking's update as well.
+    return this.deps.unitOfWork.run(async (tx) => {
+      const record = await this.deps.bookings.cancel(bookingId, userId, now, tx);
+      if (!record) {
+        throw await this.cancelRefusalFor(bookingId, userId);
+      }
+      // The tickets go back to the event's seats, only while it has not started. The booking
+      // exists and is confirmed, so its event exists too: deleting an event with confirmed
+      // bookings is refused (A-13). A null update therefore means the event has started.
+      const event = await this.deps.events.addSeats(record.eventId, record.tickets, now, tx);
+      if (!event) {
+        throw new ConflictError('EVENT_ALREADY_STARTED', 'Event has already started');
+      }
+      const { eventId: _eventId, ...booking } = record;
+      return { ...booking, event: toEventSummary(event) };
+    });
   }
 
   // The update matched nothing, so nothing was written. One read picks the error, in the order of
