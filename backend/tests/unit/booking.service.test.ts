@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import type {
   Booking,
+  BookingRecord,
   BookingRepository,
   NewBooking,
 } from '../../src/modules/bookings/booking.repository';
@@ -19,17 +20,41 @@ class InMemoryBookingRepository implements BookingRepository {
   readonly saved: NewBooking[] = [];
   // The transaction each create ran in.
   readonly transactions: (Transaction | undefined)[] = [];
+  // Every booking as stored, with its owner, so cancel can change it.
+  readonly records: (BookingRecord & { userId: string })[] = [];
+  // The transaction each cancel ran in.
+  readonly cancelTransactions: (Transaction | undefined)[] = [];
 
   async create(booking: NewBooking, tx?: Transaction): Promise<Booking> {
     this.transactions.push(tx);
     this.saved.push(booking);
-    const { userId: _userId, ...stored } = booking;
-    return { id: `booking-${this.saved.length}`, ...stored, cancelledAt: null };
+    const { userId, event, ...stored } = booking;
+    const id = `booking-${this.saved.length}`;
+    this.records.push({ id, userId, eventId: event.id, ...stored, cancelledAt: null });
+    return { id, event, ...stored, cancelledAt: null };
   }
 
   // Filtering, sorting and the event summary are the Mongo query's job (integration tests).
   async findByUser(): Promise<Booking[]> {
     return [];
+  }
+
+  // The same conditions as the Mongo update: this owner's booking, still confirmed.
+  async cancel(
+    id: string,
+    userId: string,
+    at: Date,
+    tx?: Transaction,
+  ): Promise<BookingRecord | null> {
+    this.cancelTransactions.push(tx);
+    const record = this.records.find(
+      (stored) => stored.id === id && stored.userId === userId && stored.status === 'confirmed',
+    );
+    if (!record) return null;
+    record.status = 'cancelled';
+    record.cancelledAt = at;
+    const { userId: _owner, ...cancelled } = record;
+    return { ...cancelled };
   }
 }
 
@@ -46,13 +71,15 @@ const rockNight: NewEvent = {
 let events: InMemoryEventRepository;
 let bookings: InMemoryBookingRepository;
 let unitOfWork: FakeUnitOfWork;
+let clock: FakeClock;
 let service: BookingService;
 
 beforeEach(() => {
   events = new InMemoryEventRepository();
   bookings = new InMemoryBookingRepository();
   unitOfWork = new FakeUnitOfWork();
-  service = new BookingService({ events, bookings, unitOfWork, clock: new FakeClock(NOW) });
+  clock = new FakeClock(NOW);
+  service = new BookingService({ events, bookings, unitOfWork, clock });
 });
 
 function givenEvent(overrides: Partial<NewEvent> = {}): Promise<Event> {
@@ -197,5 +224,39 @@ describe('BookingService.book', () => {
     expect(unitOfWork.runs).toBe(1);
     expect(events.reserveTransactions).toEqual([FAKE_TX]);
     expect(bookings.transactions).toEqual([FAKE_TX]);
+  });
+});
+
+describe('BookingService.cancel', () => {
+  const LATER = '2026-12-02T10:00:00.000Z';
+
+  it("marks the booking cancelled at the clock's now, returns it and gives the seats back", async () => {
+    const event = await givenEvent({ seatsAvailable: 5 });
+    const booked = await service.book({ userId: 'user-1', eventId: event.id, tickets: 2 });
+    clock.set(LATER);
+
+    const cancelled = await service.cancel({ userId: 'user-1', bookingId: booked.id });
+
+    expect(cancelled).toEqual({ ...booked, status: 'cancelled', cancelledAt: new Date(LATER) });
+    expect(seatsOf(event)).toBe(5);
+  });
+
+  // A-10: another user's booking is reported as missing, so its id is never confirmed.
+  it.each([
+    ['an unknown booking', 'user-1', 'missing'],
+    ["another user's booking", 'user-2', 'booking-1'],
+  ])('throws BOOKING_NOT_FOUND for %s and keeps the seats', async (_case, userId, bookingId) => {
+    const event = await givenEvent({ seatsAvailable: 5 });
+    await service.book({ userId: 'user-1', eventId: event.id, tickets: 2 });
+
+    const cancelling = service.cancel({ userId, bookingId });
+
+    await expect(cancelling).rejects.toThrow(NotFoundError);
+    await expect(cancelling).rejects.toMatchObject({
+      code: 'BOOKING_NOT_FOUND',
+      message: 'Booking not found',
+    });
+    expect(seatsOf(event)).toBe(3);
+    expect(bookings.records[0].status).toBe('confirmed');
   });
 });
