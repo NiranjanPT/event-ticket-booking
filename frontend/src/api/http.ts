@@ -1,6 +1,6 @@
 import { toast } from 'sonner'
 import { sessionStore } from '../features/auth/session-store'
-import { ApiError, NETWORK_ERROR, UNEXPECTED_RESPONSE } from './api-error'
+import { ApiError, NETWORK_ERROR, TIMEOUT, UNEXPECTED_RESPONSE } from './api-error'
 import type { ErrorBody } from './types'
 
 export interface RequestOptions {
@@ -32,11 +32,22 @@ async function errorFrom(response: Response): Promise<ApiError> {
   return new ApiError(response.status, UNEXPECTED_RESPONSE, 'Something went wrong. Please try again.')
 }
 
+// Render's free tier sleeps when idle and takes up to about a minute to wake. Past that, the
+// request is treated as lost rather than left spinning forever.
+export const REQUEST_TIMEOUT_MS = 60_000
+
 async function send(url: string, init: RequestInit): Promise<Response> {
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS)
   try {
-    return await fetch(url, init)
+    return await fetch(url, { ...init, signal: controller.signal })
   } catch {
+    if (controller.signal.aborted) {
+      throw new ApiError(0, TIMEOUT, 'The server took too long to respond. Please try again.')
+    }
     throw new ApiError(0, NETWORK_ERROR, 'Could not reach the server. Please try again.')
+  } finally {
+    clearTimeout(timer)
   }
 }
 

@@ -17,3 +17,4 @@ export class ApiError extends Error {
 // Codes the client makes up when the API itself didn't answer with its error envelope.
 export const NETWORK_ERROR = 'NETWORK_ERROR'
 export const UNEXPECTED_RESPONSE = 'UNEXPECTED_RESPONSE'
+export const TIMEOUT = 'TIMEOUT'
