@@ -6,6 +6,7 @@ import type {
 } from '../../src/modules/bookings/booking.repository';
 import { BookingService } from '../../src/modules/bookings/booking.service';
 import type { Event, NewEvent } from '../../src/modules/events/event.repository';
+import { ValidationError } from '../../src/shared/errors';
 import { FakeClock } from '../helpers/fake-clock';
 import { InMemoryEventRepository } from '../helpers/in-memory-event.repository';
 
@@ -89,5 +90,28 @@ describe('BookingService.book', () => {
       cancelledAt: null,
     });
     expect(seatsOf(event)).toBe(2);
+  });
+
+  // A caller that bypasses the types (a cast, or plain JavaScript) is refused too, hence the casts.
+  it.each<[string, unknown]>([
+    ['0', 0],
+    ['-1', -1],
+    ['2.5', 2.5],
+    ['the string "2"', '2'],
+    ['null', null],
+    ['undefined', undefined],
+  ])('rejects %s tickets with INVALID_TICKET_COUNT and changes nothing', async (_case, tickets) => {
+    const event = await givenEvent();
+
+    const booking = service.book({
+      userId: 'user-1',
+      eventId: event.id,
+      tickets: tickets as number,
+    });
+
+    await expect(booking).rejects.toThrow(ValidationError);
+    await expect(booking).rejects.toMatchObject({ code: 'INVALID_TICKET_COUNT' });
+    expect(seatsOf(event)).toBe(5);
+    expect(bookings.saved).toEqual([]);
   });
 });
