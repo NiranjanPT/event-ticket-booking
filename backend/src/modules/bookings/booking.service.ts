@@ -1,4 +1,5 @@
 import type { Clock } from '../../shared/clock';
+import { ValidationError } from '../../shared/errors';
 import type { EventRepository } from '../events/event.repository';
 import type { Booking, BookingRepository } from './booking.repository';
 
@@ -14,10 +15,25 @@ export interface BookingRequest {
   tickets: number;
 }
 
+// BR-2: a whole number of at least 1. Number.isInteger is false for strings and null too, so a
+// caller that bypasses the types is refused as well.
+function assertValidTicketCount(tickets: number): void {
+  if (!Number.isInteger(tickets) || tickets < 1) {
+    throw new ValidationError(
+      'INVALID_TICKET_COUNT',
+      'Tickets must be a whole number of at least 1',
+      {
+        tickets: 'must be an integer of at least 1',
+      },
+    );
+  }
+}
+
 export class BookingService {
   constructor(private readonly deps: BookingServiceDeps) {}
 
   async book({ userId, eventId, tickets }: BookingRequest): Promise<Booking> {
+    assertValidTicketCount(tickets);
     const event = (await this.deps.events.findById(eventId))!;
     await this.deps.events.saveSeatsAvailable(eventId, event.seatsAvailable - tickets);
     return this.deps.bookings.create({
