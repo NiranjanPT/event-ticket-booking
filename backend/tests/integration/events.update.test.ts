@@ -166,3 +166,74 @@ describe('PUT /api/events/:id with an id that matches no event', () => {
     expect(response.body.error).toEqual({ code: 'EVENT_NOT_FOUND', message: 'Event not found' });
   });
 });
+
+describe('PUT /api/events/:id with an invalid body', () => {
+  const INTEGER_RULE = 'must be an integer of at least 0';
+  const DATE_RULE = 'must be an ISO-8601 date-time';
+  const SEATS_RULE = 'cannot be changed here; use add-seats';
+  const EMPTY_RULE = 'must include at least one field to update';
+
+  it.each<[string, object, Record<string, string>]>([
+    // Seats change only through add-seats and bookings (D11, A-5).
+    ['seatsAvailable alone', { seatsAvailable: 50 }, { seatsAvailable: SEATS_RULE }],
+    [
+      'seatsAvailable with a valid field',
+      { name: 'Rock Night II', seatsAvailable: 50 },
+      { seatsAvailable: SEATS_RULE },
+    ],
+    ['an empty body', {}, { body: EMPTY_RULE }],
+    // Unknown keys are dropped first, so nothing is left to update.
+    ['only unknown fields', { sponsor: 'Acme' }, { body: EMPTY_RULE }],
+    // The create rules apply to every field that is sent.
+    ['a blank code', { code: '   ' }, { code: 'is required' }],
+    ['a blank name', { name: '   ' }, { name: 'is required' }],
+    [
+      'an unknown category',
+      { category: 'opera' },
+      { category: 'must be one of concert, conference, sports, theatre' },
+    ],
+    ['an invalid date', { startsAt: 'not-a-date' }, { startsAt: DATE_RULE }],
+    ['a date without a time', { startsAt: '2026-12-24' }, { startsAt: DATE_RULE }],
+    ['a negative price', { priceInPaise: -1 }, { priceInPaise: INTEGER_RULE }],
+    ['a decimal price', { priceInPaise: 10.5 }, { priceInPaise: INTEGER_RULE }],
+    ['a price sent as a string', { priceInPaise: '100' }, { priceInPaise: INTEGER_RULE }],
+    ['a null price', { priceInPaise: null }, { priceInPaise: INTEGER_RULE }],
+  ])('returns 400 VALIDATION_ERROR for %s and changes nothing', async (_case, body, details) => {
+    const event = await createEvent();
+
+    const response = await updateEventAs('admin', event.id, body);
+
+    expect(response.status).toBe(400);
+    expect(response.body).toEqual({
+      error: { code: 'VALIDATION_ERROR', message: 'Request validation failed', details },
+    });
+    expect(await findStoredEvent(event.id)).toMatchObject({
+      code: event.code,
+      name: event.name,
+      seatsAvailable: event.seatsAvailable,
+      priceInPaise: event.priceInPaise,
+    });
+  });
+
+  it('returns 400 VALIDATION_ERROR when there is no body at all', async () => {
+    const event = await createEvent();
+
+    const response = await updateEventAs('admin', event.id);
+
+    expect(response.status).toBe(400);
+    expect(response.body.error).toMatchObject({
+      code: 'VALIDATION_ERROR',
+      details: { body: 'must be a JSON object' },
+    });
+  });
+
+  // The body is validated before the event is looked up (SPEC section 1).
+  it('returns 400, not 404, for an invalid body on an unknown id', async () => {
+    const response = await updateEventAs('admin', '0123456789abcdef01234567', {
+      seatsAvailable: 50,
+    });
+
+    expect(response.status).toBe(400);
+    expect(response.body.error.details).toEqual({ seatsAvailable: SEATS_RULE });
+  });
+});
