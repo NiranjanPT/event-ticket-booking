@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { sessionStore } from '../features/auth/session-store'
 import { aSession } from '../test/fixtures'
 import { server } from '../test/msw-server'
+import { ApiError } from './api-error'
 import { apiRequest } from './http'
 
 const API = 'http://api.test'
@@ -97,5 +98,68 @@ describe('apiRequest', () => {
 
       await expect(apiRequest('/api/events/abc', { method: 'DELETE' })).resolves.toBeUndefined()
     })
+  })
+})
+
+describe('apiRequest failures', () => {
+  async function failureOf(promise: Promise<unknown>): Promise<ApiError> {
+    const error = await promise.then(
+      () => {
+        throw new Error('expected the request to fail')
+      },
+      (reason: unknown) => reason,
+    )
+    expect(error).toBeInstanceOf(ApiError)
+    return error as ApiError
+  }
+
+  it('turns the API error envelope into an ApiError with status, code and message', async () => {
+    recordRequests(() =>
+      HttpResponse.json({ error: { code: 'NOT_ENOUGH_SEATS', message: 'Not enough seats available' } }, { status: 409 }),
+    )
+
+    const error = await failureOf(apiRequest('/api/events/abc/book', { method: 'POST', body: { tickets: 9 } }))
+
+    expect(error).toMatchObject({ status: 409, code: 'NOT_ENOUGH_SEATS', message: 'Not enough seats available' })
+    expect(error.details).toBeUndefined()
+  })
+
+  it('keeps the per-field details of a validation error', async () => {
+    recordRequests(() =>
+      HttpResponse.json(
+        {
+          error: {
+            code: 'VALIDATION_ERROR',
+            message: 'Request validation failed',
+            details: { email: 'must be a valid email', password: 'must be at least 8 characters' },
+          },
+        },
+        { status: 400 },
+      ),
+    )
+
+    const error = await failureOf(apiRequest('/api/auth/register', { method: 'POST', body: {}, auth: false }))
+
+    expect(error).toMatchObject({ status: 400, code: 'VALIDATION_ERROR' })
+    expect(error.details).toEqual({ email: 'must be a valid email', password: 'must be at least 8 characters' })
+  })
+
+  it.each([
+    { label: 'an HTML error page', response: () => new HttpResponse('<h1>Bad Gateway</h1>', { status: 502, headers: { 'Content-Type': 'text/html' } }), status: 502 },
+    { label: 'JSON without the error envelope', response: () => HttpResponse.json({ message: 'oops' }, { status: 500 }), status: 500 },
+  ])('answers $label with a generic UNEXPECTED_RESPONSE error', async ({ response, status }) => {
+    recordRequests(response)
+
+    const error = await failureOf(apiRequest('/api/events'))
+
+    expect(error).toMatchObject({ status, code: 'UNEXPECTED_RESPONSE', message: 'Something went wrong. Please try again.' })
+  })
+
+  it('turns a network failure into NETWORK_ERROR with status 0', async () => {
+    recordRequests(() => HttpResponse.error())
+
+    const error = await failureOf(apiRequest('/api/events'))
+
+    expect(error).toMatchObject({ status: 0, code: 'NETWORK_ERROR', message: 'Could not reach the server. Please try again.' })
   })
 })
