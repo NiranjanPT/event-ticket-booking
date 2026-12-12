@@ -2,7 +2,7 @@ import type { HydratedDocument } from 'mongoose';
 import { ConflictError } from '../../shared/errors';
 import { isDuplicateKeyError } from '../../shared/mongo-errors';
 import { type EventFields, EventModel } from './event.model';
-import type { Event, EventRepository, NewEvent } from './event.repository';
+import type { Event, EventChanges, EventRepository, NewEvent } from './event.repository';
 
 export function toEvent(doc: HydratedDocument<EventFields>): Event {
   return {
@@ -37,5 +37,10 @@ export class MongoEventRepository implements EventRepository {
     // _id breaks ties, so events starting at the same time always come back in one order (A-28).
     const docs = await EventModel.find({ startsAt: { $gt: after } }).sort({ startsAt: 1, _id: 1 });
     return docs.map(toEvent);
+  }
+
+  async update(id: string, changes: EventChanges): Promise<Event | null> {
+    const doc = await EventModel.findByIdAndUpdate(id, changes, { returnDocument: 'after' });
+    return doc ? toEvent(doc) : null;
   }
 }

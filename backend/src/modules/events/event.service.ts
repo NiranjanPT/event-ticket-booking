@@ -1,6 +1,6 @@
 import type { Clock } from '../../shared/clock';
 import { ValidationError } from '../../shared/errors';
-import type { Event, EventRepository, NewEvent } from './event.repository';
+import type { Event, EventChanges, EventRepository, NewEvent } from './event.repository';
 
 export interface EventServiceDeps {
   events: EventRepository;
@@ -17,6 +17,10 @@ export class EventService {
 
   listUpcoming(): Promise<Event[]> {
     return this.deps.events.findUpcoming(this.deps.clock.now());
+  }
+
+  async update(id: string, changes: EventChanges): Promise<Event | null> {
+    return this.deps.events.update(id, changes);
   }
 
   // An event that has already started could never be booked (A-3). Starting exactly now counts
