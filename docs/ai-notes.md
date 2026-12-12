@@ -148,3 +148,20 @@ A running log, by phase, of where AI output was corrected, rejected or challenge
   refactor replaced them with one type guard. That brought the backend to 100% on every coverage metric.
 - Claude ran the seed script only against an in-memory replica set. The local `.env` holds a real `MONGODB_URI`, so every variable was set
   explicitly and the scratch script refused any URI that was not local.
+
+## P10
+- **Niranjan changed the plan at approval:** Claude had planned `retry: 1` for every query. Niranjan required retries only for network
+  errors and 5xx, at most 2, never for a 4xx, with the predicate in `src/api/retry-policy.ts` and its own red/green (D54).
+- **Claude repeated a P9 slip:** a stray `python3 -` in a chained Bash command waited on stdin and hung. Claude stopped the task and checked
+  that only the preceding commit had run (the canBook green). It added the next test with the editor instead.
+- **Claude's plan had the login page navigate after success.** While writing the green, Claude saw that this would race `GuestRoute`'s own
+  redirect, so `GuestRoute` now sends the user to `state.from`. The handoff records it as a change from the plan.
+- **Claude's plan predicted the wrong red for step 8** (a failed assertion). The red was a missing module (`./api-error`). In three reds
+  (steps 9, 11 and 14), some cases already passed. Each commit body says which cases and why; no test was weakened.
+- **Claude's first draft of the login validation test waited on an internal element id** (`#login-email-error`). Claude changed it to wait
+  on `aria-invalid` before the red commit, so the test doesn't depend on markup ids.
+- **The ICU format surprised Claude:** Node 24 writes `24 Dec, 2026` for en-IN. Claude checked the real output before writing the test and
+  built the string from `formatToParts`, so the format is the same on every ICU version.
+- **Claude's smoke check was cut short:** this machine could not reach Atlas (ETIMEDOUT on 27017), so the signed-in checks were not done.
+  Claude also found that stopping the `npm run dev` shells on Windows left the tsx and vite processes running. It identified them by port
+  and command line, and stopped only those.
