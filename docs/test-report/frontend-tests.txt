@@ -1,0 +1,265 @@
+
+> event-ticket-booking-frontend@0.1.0 test:coverage
+> node scripts/run-vitest.ts run --coverage --reporter=verbose
+
+
+ RUN  v5.1.2 C:/dev/event-ticket-booking/frontend
+      Coverage enabled with v8
+
+ ✓ src/api/http.test.ts > apiRequest > the request it sends > GETs the path under VITE_API_URL by default 83ms
+ ✓ src/api/http.test.ts > apiRequest > the request it sends > sends the body as JSON with the given method 18ms
+ ✓ src/api/http.test.ts > apiRequest > the request it sends > sends the session token as a Bearer token 6ms
+ ✓ src/api/http.test.ts > apiRequest > the request it sends > sends no Authorization header when logged out 5ms
+ ✓ src/api/http.test.ts > apiRequest > the request it sends > sends no Authorization header with auth: false, even when signed in 6ms
+ ✓ src/api/http.test.ts > apiRequest > a successful response > resolves with the parsed JSON body 6ms
+ ✓ src/api/http.test.ts > apiRequest > a successful response > resolves with undefined for 204 No Content 4ms
+ ✓ src/api/http.test.ts > apiRequest failures > turns the API error envelope into an ApiError with status, code and message 8ms
+ ✓ src/api/http.test.ts > apiRequest failures > keeps the per-field details of a validation error 7ms
+ ✓ src/api/http.test.ts > apiRequest failures > answers an HTML error page with a generic UNEXPECTED_RESPONSE error 12ms
+ ✓ src/api/http.test.ts > apiRequest failures > answers JSON without the error envelope with a generic UNEXPECTED_RESPONSE error 5ms
+ ✓ src/api/http.test.ts > apiRequest failures > turns a network failure into NETWORK_ERROR with status 0 6ms
+ ✓ src/api/http.test.ts > apiRequest on 401 > ends the session and says why when a request that carried a token gets 401 7ms
+ ✓ src/api/http.test.ts > apiRequest on 401 > keeps the session when a request sent without a token (auth: false) gets 401 7ms
+ ✓ src/api/http.test.ts > apiRequest on 401 > shows no expiry message when there was no session 9ms
+ ✓ src/api/http.test.ts > apiRequest on 401 > keeps the session on 403, which is about the role, not the token 6ms
+ ✓ src/api/http.test.ts > apiRequest on a hung server > aborts the request after 60 seconds, not before 12ms
+ ✓ src/api/http.test.ts > apiRequest on a hung server > rejects with TIMEOUT and a message for people 1ms
+ ✓ src/features/events/event-card.test.tsx > EventCard > shows the name, venue, category, date and price 239ms
+ ✓ src/features/events/event-card.test.tsx > EventCard > shows a free event as Free 16ms
+ ✓ src/features/events/event-card.test.tsx > EventCard > with 120 seats, says "120 seats left" 10ms
+ ✓ src/features/events/event-card.test.tsx > EventCard > with 10 seats, says "10 seats left" 8ms
+ ✓ src/features/events/event-card.test.tsx > EventCard > with 9 seats, says "Only 9 left" 10ms
+ ✓ src/features/events/event-card.test.tsx > EventCard > with 1 seats, says "Only 1 left" 7ms
+ ✓ src/features/events/event-card.test.tsx > EventCard > with 0 seats, says "Sold out" 8ms
+ ✓ src/api/endpoints.test.ts > API endpoint functions > register sends POST /api/auth/register and resolves with the response body 111ms
+ ✓ src/api/endpoints.test.ts > API endpoint functions > login sends POST /api/auth/login and resolves with the response body 8ms
+ ✓ src/api/endpoints.test.ts > API endpoint functions > listEvents sends GET /api/events and resolves with the response body 6ms
+ ✓ src/api/endpoints.test.ts > API endpoint functions > searchEvents sends GET /api/events/search?name=jazz and resolves with the response body 6ms
+ ✓ src/api/endpoints.test.ts > API endpoint functions > createEvent sends POST /api/events and resolves with the response body 6ms
+ ✓ src/api/endpoints.test.ts > API endpoint functions > updateEvent sends PUT /api/events/665f1c2b9a1e4b0012345678 and resolves with the response body 6ms
+ ✓ src/api/endpoints.test.ts > API endpoint functions > addSeats sends POST /api/events/665f1c2b9a1e4b0012345678/ad… and resolves with the response body 7ms
+ ✓ src/api/endpoints.test.ts > API endpoint functions > bookTickets sends POST /api/events/665f1c2b9a1e4b0012345678/bo… and resolves with the response body 15ms
+ ✓ src/api/endpoints.test.ts > API endpoint functions > listMyBookings sends GET /api/bookings/me and resolves with the response body 6ms
+ ✓ src/api/endpoints.test.ts > API endpoint functions > cancelBooking sends POST /api/bookings/665f1c2b9a1e4b0087654321/… and resolves with the response body 5ms
+ ✓ src/api/endpoints.test.ts > API endpoint functions > deleteEvent sends DELETE /api/events/:id and resolves with nothing (204) 5ms
+ ✓ src/api/endpoints.test.ts > searchEvents query string > sends every filter that is set, with prices as paise digits and 0 kept as a real bound 7ms
+ ✓ src/api/endpoints.test.ts > searchEvents query string > leaves out filters that are undefined or empty 6ms
+ ✓ src/features/auth/auth-provider.test.tsx > AuthProvider > starts logged out when there is no session 31ms
+ ✓ src/features/auth/auth-provider.test.tsx > AuthProvider > exposes the user of a stored session 4ms
+ ✓ src/features/auth/auth-provider.test.tsx > AuthProvider > login() sends the credentials and keeps the returned token and user 99ms
+ ✓ src/features/auth/auth-provider.test.tsx > AuthProvider > login() rejects with the API error and stays logged out 11ms
+ ✓ src/features/auth/auth-provider.test.tsx > AuthProvider > logout() ends the session and forgets the previous user's cached data 6ms
+ ✓ src/features/auth/auth-provider.test.tsx > AuthProvider > follows a session ended outside React (a 401 in the HTTP client) 13ms
+ ✓ src/features/auth/auth-provider.test.tsx > AuthProvider > useAuth() outside an AuthProvider fails loudly 8ms
+ ✓ src/features/events/event-card.test.tsx > EventCard > offers Book for an upcoming event with seats, and hands the event over 92ms
+ ✓ src/features/events/event-card.test.tsx > EventCard > disables the button with the reason when {"seatsAvailable":0} 26ms
+ ✓ src/features/events/event-card.test.tsx > EventCard > disables the button with the reason when {"startsAt":"2026-12-12T09:00:00.000Z"} 19ms
+ ✓ src/features/events/event-card.test.tsx > EventCard > disables the button with the reason when {"startsAt":"2026-12-12T09:00:00.000Z","seatsAvailable":0} 15ms
+ ✓ src/components/ui/submit-button.test.tsx > SubmitButton > is an enabled submit button with its label while idle 230ms
+ ✓ src/components/ui/submit-button.test.tsx > SubmitButton > is disabled with its pending label while pending, and hints at a cold start after 5 seconds 36ms
+ ✓ src/routes/app-routes.test.tsx > routes > logged out > / sends the visitor to the login page 226ms
+ ✓ src/routes/app-routes.test.tsx > routes > logged out > /bookings sends the visitor to the login page 38ms
+ ✓ src/routes/app-routes.test.tsx > routes > logged out > /admin sends the visitor to the login page 116ms
+ ✓ src/routes/app-routes.test.tsx > routes > logged out > /login shows the login page 62ms
+ ✓ src/features/auth/login-page.test.tsx > LoginPage > has labelled email and password inputs and a link to create an account 475ms
+ ✓ src/routes/app-routes.test.tsx > routes > logged out > /register shows the register page 54ms
+ ✓ src/features/auth/register-page.test.tsx > RegisterPage > has labelled name, email and password inputs and a link to log in 407ms
+ ✓ src/features/events/events-page.test.tsx > EventsPage > shows card-shaped placeholders while the events load 648ms
+ ✓ src/routes/app-routes.test.tsx > routes > signed in as a user > / shows the events page 134ms
+ ✓ src/routes/app-routes.test.tsx > routes > signed in as a user > /bookings shows the bookings page 37ms
+ ✓ src/features/bookings/my-bookings-page.test.tsx > MyBookingsPage > the list > shows placeholders while loading 516ms
+ ✓ src/features/events/book-dialog.test.tsx > BookDialog > as a dialog > opens from Book, labelled with the event, and moves focus to the ticket count 691ms
+ ✓ src/features/events/events-filters.test.tsx > EventsPage filters > fills the form from the URL and searches with API values 736ms
+ ✓ src/features/bookings/my-bookings-page.test.tsx > MyBookingsPage > the list > shows each booking with its status, event, tickets, total and when it was booked 271ms
+ ✓ src/routes/app-routes.test.tsx > routes > signed in as a user > /admin sends the user back to the events page 92ms
+ ✓ src/routes/app-routes.test.tsx > routes > signed in as a user > /login sends a signed-in user to the events page 44ms
+ ✓ src/routes/app-routes.test.tsx > routes > signed in as a user > /register sends a signed-in user to the events page 49ms
+ ✓ src/components/layout.test.tsx > Layout navbar > shows a user the Events and My Bookings links and their name, but no Admin link 768ms
+ ✓ src/features/events/events-page.test.tsx > EventsPage > lists the upcoming events as cards, in the order the API sends them 199ms
+ ✓ src/routes/app-routes.test.tsx > routes > signed in as a user > goes to the login page when the session ends while a page is open 41ms
+ ✓ src/routes/app-routes.test.tsx > routes > signed in as an admin > /admin shows the admin page 34ms
+ ✓ src/routes/app-routes.test.tsx > routes > an unknown path > shows a 404 page with a way back to the events 28ms
+ ✓ src/features/bookings/my-bookings-page.test.tsx > MyBookingsPage > the list > shows a booking whose event was deleted as Event removed 93ms
+ ✓ src/features/events/events-page.test.tsx > EventsPage > says so when there are no upcoming events 139ms
+ ✓ src/features/admin/admin-page.test.tsx > AdminPage > lists the upcoming events in a table with their code, price and seats 982ms
+ ✓ src/components/layout.test.tsx > Layout navbar > shows an admin the Admin link 119ms
+ ✓ src/features/events/book-dialog.test.tsx > BookDialog > as a dialog > closes on Escape and gives focus back to the Book button 444ms
+ ✓ src/features/bookings/my-bookings-page.test.tsx > MyBookingsPage > the list > invites people to browse events when they have no bookings 195ms
+ ✓ src/features/bookings/my-bookings-page.test.tsx > MyBookingsPage > the list > shows the error with Retry 120ms
+ ✓ src/features/events/events-page.test.tsx > EventsPage > shows the error with a Retry button that loads the events again 324ms
+ ✓ src/components/layout.test.tsx > Layout navbar > navigates between pages 376ms
+ ✓ src/features/bookings/my-bookings-page.test.tsx > MyBookingsPage > the Cancel button > is offered only for a confirmed booking of an upcoming event 152ms
+ ✓ src/features/events/book-dialog.test.tsx > BookDialog > as a dialog > closes with its Close button 329ms
+ ✓ src/features/admin/admin-page.test.tsx > AdminPage > delete > asks first, and Keep event sends nothing 530ms
+ ✓ src/components/layout.test.tsx > Layout navbar > logs out: the session ends and the login page shows 137ms
+ ✓ src/components/layout.test.tsx > Layout navbar > shows the Eventify brand, linking to the events page 50ms
+ ✓ src/features/auth/login-page.test.tsx > LoginPage > logs in with the typed credentials and opens the events page 1247ms
+ ✓ src/features/events/book-dialog.test.tsx > BookDialog > the ticket stepper > starts at 1 ticket, with no way below it 302ms
+ ✓ src/components/layout.test.tsx > Layout navbar > has a Menu button for small screens that opens and closes the links, and closes after navigating 292ms
+ ✓ src/components/layout.test.tsx > Layout navbar > is not shown on the login page 13ms
+ ✓ src/features/bookings/my-bookings-page.test.tsx > MyBookingsPage > cancelling > asks first, naming the event, and Keep booking sends nothing 402ms
+ ✓ src/lib/date-time.test.ts > formatDateTime > formats 2026-12-24T14:30:00.000Z in Asia/Kolkata as "Thu, 24 Dec 2026, 8:00 pm" 27ms
+ ✓ src/lib/date-time.test.ts > formatDateTime > formats 2026-12-24T14:30:00.000Z in UTC as "Thu, 24 Dec 2026, 2:30 pm" 1ms
+ ✓ src/lib/date-time.test.ts > formatDateTime > formats 2026-12-24T21:00:00.000Z in Asia/Kolkata as "Fri, 25 Dec 2026, 2:30 am" 1ms
+ ✓ src/lib/date-time.test.ts > formatDateTime > formats 2027-01-05T00:05:00.000Z in UTC as "Tue, 5 Jan 2027, 12:05 am" 1ms
+ ✓ src/lib/use-slow-hint.test.ts > useSlowHint > waits 5 seconds by default 6ms
+ ✓ src/lib/use-slow-hint.test.ts > useSlowHint > is false while idle, however long it waits 28ms
+ ✓ src/lib/use-slow-hint.test.ts > useSlowHint > turns true only after the action has been pending for the delay 9ms
+ ✓ src/lib/use-slow-hint.test.ts > useSlowHint > turns false again when the action ends, and restarts the wait next time 4ms
+ ✓ src/features/admin/admin-page.test.tsx > AdminPage > delete > deletes on confirm, says so and reloads the table 420ms
+ ✓ src/features/bookings/my-bookings-page.test.tsx > MyBookingsPage > cancelling > cancels on confirm, says so and reloads the bookings 282ms
+ ✓ src/features/events/book-dialog.test.tsx > BookDialog > the ticket stepper > stops at the seats left 360ms
+ ✓ src/lib/form-values.test.ts > rupeesToPaise > "0" rupees is 0 paise 4ms
+ ✓ src/lib/form-values.test.ts > rupeesToPaise > "499" rupees is 49900 paise 1ms
+ ✓ src/lib/form-values.test.ts > rupeesToPaise > "499.5" rupees is 49950 paise 0ms
+ ✓ src/lib/form-values.test.ts > rupeesToPaise > "4999.99" rupees is 499999 paise 0ms
+ ✓ src/lib/form-values.test.ts > rupeesToPaise > " 25 " rupees is 2500 paise 0ms
+ ✓ src/lib/form-values.test.ts > rupeesToPaise > treats an empty field as no value 0ms
+ ✓ src/lib/form-values.test.ts > rupeesToPaise > turns "abc" into NaN for the API to reject 0ms
+ ✓ src/lib/form-values.test.ts > rupeesToPaise > turns "-5" into NaN for the API to reject 0ms
+ ✓ src/lib/form-values.test.ts > rupeesToPaise > turns "1.234" into NaN for the API to reject 0ms
+ ✓ src/lib/form-values.test.ts > rupeesToPaise > turns "1e3" into NaN for the API to reject 0ms
+ ✓ src/lib/form-values.test.ts > paiseToRupees > 0 paise is "0" rupees 0ms
+ ✓ src/lib/form-values.test.ts > paiseToRupees > 149900 paise is "1499" rupees 0ms
+ ✓ src/lib/form-values.test.ts > paiseToRupees > 49950 paise is "499.5" rupees 0ms
+ ✓ src/lib/form-values.test.ts > paiseToRupees > 1 paise is "0.01" rupees 0ms
+ ✓ src/lib/form-values.test.ts > localDateToIso > gives the start of the local day with the local offset 1ms
+ ✓ src/lib/form-values.test.ts > localDateToIso > gives the last second of the local day as the end 1ms
+ ✓ src/lib/form-values.test.ts > localDateToIso > writes a zone west of UTC with a minus sign 0ms
+ ✓ src/lib/form-values.test.ts > localDateToIso > passes text that is not a date through, for the API to reject 0ms
+ ✓ src/lib/form-values.test.ts > datetime-local values > turns a local date-time into a UTC ISO instant 1ms
+ ✓ src/lib/form-values.test.ts > datetime-local values > keeps an empty or unreadable value as typed, for the API to reject 0ms
+ ✓ src/lib/form-values.test.ts > datetime-local values > turns an ISO instant into the local value a datetime-local input expects 0ms
+ ✓ src/features/auth/session-store.test.ts > session store > with working storage > starts logged out when nothing is stored 5ms
+ ✓ src/features/auth/session-store.test.ts > session store > with working storage > returns the saved session and persists it as JSON 2ms
+ ✓ src/features/auth/session-store.test.ts > session store > with working storage > reads a saved session back in a new store (a page reload) 1ms
+ ✓ src/features/auth/session-store.test.ts > session store > with working storage > returns the same object until the session changes 1ms
+ ✓ src/features/auth/session-store.test.ts > session store > with working storage > clear() logs out and removes the stored entry 0ms
+ ✓ src/features/auth/session-store.test.ts > session store > with working storage > notifies subscribers on save and clear, until they unsubscribe 2ms
+ ✓ src/features/auth/session-store.test.ts > session store > with an unusable stored entry > treats malformed JSON as logged out and removes the entry 1ms
+ ✓ src/features/auth/session-store.test.ts > session store > with an unusable stored entry > treats JSON null as logged out and removes the entry 0ms
+ ✓ src/features/auth/session-store.test.ts > session store > with an unusable stored entry > treats no token as logged out and removes the entry 0ms
+ ✓ src/features/auth/session-store.test.ts > session store > with an unusable stored entry > treats no user as logged out and removes the entry 0ms
+ ✓ src/features/auth/session-store.test.ts > session store > with an unusable stored entry > treats an unknown role as logged out and removes the entry 0ms
+ ✓ src/features/auth/session-store.test.ts > session store > with an unusable stored entry > treats a user without an email as logged out and removes the entry 0ms
+ ✓ src/features/auth/session-store.test.ts > session store > with an unusable stored entry > treats an expired token as logged out and removes the entry 0ms
+ ✓ src/features/auth/session-store.test.ts > session store > with storage that throws (private mode, quota, disabled) > starts logged out without throwing 0ms
+ ✓ src/features/auth/session-store.test.ts > session store > with storage that throws (private mode, quota, disabled) > keeps a saved session in memory for this tab 0ms
+ ✓ src/features/auth/session-store.test.ts > session store > with storage that throws (private mode, quota, disabled) > still logs out on clear() 0ms
+ ✓ src/features/auth/session-store.test.ts > session store > with no storage at all > works in memory 0ms
+ ✓ src/features/auth/register-page.test.tsx > RegisterPage > registers, then logs in with the same credentials and opens the events page 1794ms
+ ✓ src/api/retry-policy.test.ts > shouldRetry > allows at most 2 retries 4ms
+ ✓ src/api/retry-policy.test.ts > shouldRetry > retries a network error after the 1st and 2nd failure, then stops 2ms
+ ✓ src/api/retry-policy.test.ts > shouldRetry > retries a 500 after the 1st and 2nd failure, then stops 0ms
+ ✓ src/api/retry-policy.test.ts > shouldRetry > retries a 502 after the 1st and 2nd failure, then stops 0ms
+ ✓ src/api/retry-policy.test.ts > shouldRetry > retries a 503 after the 1st and 2nd failure, then stops 0ms
+ ✓ src/api/retry-policy.test.ts > shouldRetry > never retries a 400 VALIDATION_ERROR: asking again gives the same answer 0ms
+ ✓ src/api/retry-policy.test.ts > shouldRetry > never retries a 401 UNAUTHORIZED: asking again gives the same answer 0ms
+ ✓ src/api/retry-policy.test.ts > shouldRetry > never retries a 403 FORBIDDEN: asking again gives the same answer 0ms
+ ✓ src/api/retry-policy.test.ts > shouldRetry > never retries a 404 EVENT_NOT_FOUND: asking again gives the same answer 0ms
+ ✓ src/api/retry-policy.test.ts > shouldRetry > never retries a 409 NOT_ENOUGH_SEATS: asking again gives the same answer 0ms
+ ✓ src/api/retry-policy.test.ts > shouldRetry > never retries a 413 PAYLOAD_TOO_LARGE: asking again gives the same answer 0ms
+ ✓ src/api/retry-policy.test.ts > shouldRetry > does not retry an error that did not come from the API client 0ms
+ ✓ src/features/bookings/my-bookings-page.test.tsx > MyBookingsPage > cancelling > shows a 409 as a toast and reloads the bookings 274ms
+ ✓ src/features/admin/admin-page.test.tsx > AdminPage > delete > shows EVENT_HAS_BOOKINGS as a toast 431ms
+ ✓ src/features/events/events-filters.test.tsx > EventsPage filters > writes the typed filters to the URL on Search, and sends dates as local days and prices in paise 1833ms
+ ✓ src/features/auth/login-page.test.tsx > LoginPage > returns the user to the page they were sent away from 875ms
+ ✓ src/features/events/book-dialog.test.tsx > BookDialog > the ticket stepper > clamps a typed count to 1..seats left 587ms
+ ✓ src/features/admin/event-form.test.tsx > EventForm > create > sends the event with the start as a UTC instant and the price in paise, then closes and reloads 2723ms
+ ✓ src/features/events/events-filters.test.tsx > EventsPage filters > Clear filters empties the form and the URL, and lists every event again 175ms
+ ✓ src/features/events/events-filters.test.tsx > EventsPage filters > shows the API's validation messages under the filters they are about 134ms
+ ✓ src/features/events/book-dialog.test.tsx > BookDialog > the ticket stepper > shows the total live as the count changes 227ms
+ ✓ src/features/events/event-filters.test.ts > filter values in the URL > reads every filter from the URL, with missing ones empty 3ms
+ ✓ src/features/events/event-filters.test.ts > filter values in the URL > writes only the filters that are set 1ms
+ ✓ src/features/events/event-filters.test.ts > toEventFilters > is empty when nothing is set, so the page lists events instead of searching 0ms
+ ✓ src/features/events/event-filters.test.ts > toEventFilters > trims text, turns dates into whole local days and rupees into paise 1ms
+ ✓ src/features/events/event-filters.test.ts > toEventFilters > sends an unreadable price on, for the API to reject 0ms
+ ✓ src/features/admin/event-form.test.tsx > EventForm > create > shows the API's messages under the fields they are about 292ms
+ ✓ src/features/auth/register-page.test.tsx > RegisterPage > disables the button while the account is being created 866ms
+ ✓ src/features/admin/admin-page.test.tsx > AdminPage > add seats > adds the typed number of seats, says so and reloads the table 664ms
+ ✓ src/features/events/events-filters.test.tsx > EventsPage filters > folds venue, dates and prices behind a More filters toggle for small screens, keeping name and category in view 235ms
+ ✓ src/lib/jwt.test.ts > isTokenExpired > a token that expires in an hour → expired: false 3ms
+ ✓ src/lib/jwt.test.ts > isTokenExpired > a token that expired a second ago → expired: true 0ms
+ ✓ src/lib/jwt.test.ts > isTokenExpired > a token that expires exactly now → expired: true 0ms
+ ✓ src/lib/jwt.test.ts > isTokenExpired > a token that has no exp claim → expired: true 0ms
+ ✓ src/lib/jwt.test.ts > isTokenExpired > a token that has a non-numeric exp → expired: true 0ms
+ ✓ src/lib/jwt.test.ts > isTokenExpired > a token that does not have three parts → expired: true 0ms
+ ✓ src/lib/jwt.test.ts > isTokenExpired > a token that has a payload that is not JSON → expired: true 0ms
+ ✓ src/lib/jwt.test.ts > isTokenExpired > a token that has a payload that is not base64url → expired: true 0ms
+ ✓ src/features/events/book-dialog.test.tsx > BookDialog > confirming > books the chosen count, closes, says so and reloads the events 331ms
+ ✓ src/features/admin/event-form.test.tsx > EventForm > create > shows price and seat errors, which the API names priceInPaise and seatsAvailable, under Price and Seats 245ms
+ ✓ src/features/auth/login-page.test.tsx > LoginPage > disables the button while the login request is pending 681ms
+ ✓ src/lib/booking-rules.test.ts > canBook > an upcoming event with seats → { ok: true } 2ms
+ ✓ src/lib/booking-rules.test.ts > canBook > an upcoming sold-out event → { ok: false, reason: 'Sold out' } 0ms
+ ✓ src/lib/booking-rules.test.ts > canBook > an event that started an hour ago → { ok: false, reason: 'Started' } 0ms
+ ✓ src/lib/booking-rules.test.ts > canBook > an event that starts exactly now → { ok: false, reason: 'Started' } 0ms
+ ✓ src/lib/booking-rules.test.ts > canBook > a started, sold-out event (started wins… → { ok: false, reason: 'Started' } 0ms
+ ✓ src/lib/booking-rules.test.ts > canCancel > a confirmed booking for an upcoming eve… → { ok: true } 0ms
+ ✓ src/lib/booking-rules.test.ts > canCancel > a cancelled booking → { ok: false, reason: 'Cancelled' } 0ms
+ ✓ src/lib/booking-rules.test.ts > canCancel > a confirmed booking whose event started → { ok: false, reason: 'Event started' } 0ms
+ ✓ src/lib/booking-rules.test.ts > canCancel > a confirmed booking whose event starts … → { ok: false, reason: 'Event started' } 0ms
+ ✓ src/lib/booking-rules.test.ts > canCancel > a confirmed booking whose event was rem… → { ok: false, reason: 'Event removed' } 0ms
+ ✓ src/lib/booking-rules.test.ts > canCancel > a cancelled booking whose event was rem… → { ok: false, reason: 'Cancelled' } 0ms
+ ✓ src/lib/money.test.ts > formatMoney > formats 0 paise as Free 2ms
+ ✓ src/lib/money.test.ts > formatMoney > formats 99 paise as ₹0.99 1ms
+ ✓ src/lib/money.test.ts > formatMoney > formats 100 paise as ₹1.00 0ms
+ ✓ src/lib/money.test.ts > formatMoney > formats 149900 paise as ₹1,499.00 0ms
+ ✓ src/lib/money.test.ts > formatMoney > formats 1234567800 paise as ₹1,23,45,678.00 0ms
+ ✓ src/features/events/book-dialog.test.tsx > BookDialog > confirming > shows a 409 NOT_ENOUGH_SEATS in the dialog and reloads the events 250ms
+ ✓ src/features/admin/admin-page.test.tsx > AdminPage > add seats > shows the API's seat-count message under the field 675ms
+ ✓ src/features/events/book-dialog.test.tsx > BookDialog > confirming > shows a 409 EVENT_ALREADY_STARTED in the dialog and reloads the events 205ms
+ ✓ src/features/auth/login-page.test.tsx > LoginPage errors > shows a wrong email or password as a form error and stays logged out 620ms
+ ✓ src/features/auth/login-page.test.tsx > LoginPage errors > shows the API's validation messages under the matching fields 76ms
+ ✓ src/features/events/book-dialog.test.tsx > BookDialog > confirming > shows a ticket-count error under the stepper 221ms
+ ✓ src/features/auth/register-page.test.tsx > RegisterPage > sends the user to the login page with a note when the automatic login fails 840ms
+ ✓ src/features/admin/admin-page.test.tsx > AdminPage > add seats > shows a 409 as a toast 413ms
+ ✓ src/features/auth/login-page.test.tsx > LoginPage errors > shows a network failure as a form error 575ms
+ ✓ src/features/admin/event-form.test.tsx > EventForm > create > shows EVENT_CODE_TAKEN under Code 1379ms
+ ✓ src/features/auth/register-page.test.tsx > RegisterPage errors > shows a taken email as a form error, without logging in 777ms
+ ✓ src/features/auth/register-page.test.tsx > RegisterPage errors > shows the API's validation messages under the matching fields 91ms
+ ✓ src/features/admin/event-form.test.tsx > EventForm > edit > starts from the event, in local time and rupees, with no seats field (seats change only through Add seats) 129ms
+ ✓ src/features/admin/event-form.test.tsx > EventForm > edit > sends only the fields that changed, then closes and reloads 679ms
+
+ Test Files  24 passed (24)
+      Tests  213 passed (213)
+   Start at  16:10:51
+   Duration  8.75s (environment 40%, tests 39%, setup 10%, import 7%, transform 2%, worker 2%)
+
+Environment  jsdom was created 24 times · 35.78s total, 40% of tracked time
+             create it once per worker with pool: 'vmThreads' (keeps per-file isolation) or isolate: false (shares it across files)
+             learn more: https://vitest.dev/guide/improving-performance#test-environments
+
+ % Coverage report from v8
+-------------------|---------|----------|---------|---------|-------------------
+File               | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s 
+-------------------|---------|----------|---------|---------|-------------------
+All files          |   96.87 |    90.78 |    97.1 |    97.5 |                   
+ components/ui     |   92.39 |    79.16 |   94.73 |   93.02 |                   
+  icons.tsx        |   92.59 |      100 |   85.71 |   92.59 | 57,63             
+  modal.tsx        |   83.87 |    70.83 |     100 |   85.18 | 45-46,48-49       
+  select-field.tsx |     100 |       50 |     100 |     100 | 25-26             
+  skeleton.tsx     |     100 |    66.66 |     100 |     100 | 33                
+ features/admin    |    93.9 |    79.72 |   97.22 |   98.59 |                   
+  ...eats-form.tsx |     100 |       75 |     100 |     100 | 30-37,65          
+  admin-page.tsx   |   94.44 |    72.72 |    90.9 |   94.44 | 60                
+  event-form.tsx   |      90 |    84.21 |     100 |     100 | 63-68             
+ features/auth     |   97.72 |    96.87 |   96.66 |   97.46 |                   
+  session-store.ts |   95.74 |    96.15 |   94.11 |   95.12 | 50,115            
+ features/bookings |   95.65 |     92.1 |   91.66 |   95.65 |                   
+  ...ings-page.tsx |   94.11 |    83.33 |   88.88 |   94.11 | 42                
+ features/events   |   98.79 |    96.22 |   97.05 |    98.7 |                   
+  book-dialog.tsx  |   95.83 |    91.66 |      90 |   95.65 | 69                
+  events-page.tsx  |     100 |    94.73 |     100 |     100 | 47                
+ lib               |   98.75 |    96.55 |     100 |   98.41 |                   
+  date-time.ts     |     100 |       50 |     100 |     100 | 16                
+  form-errors.ts   |   83.33 |    91.66 |     100 |      75 | 15                
+ routes            |     100 |     92.3 |     100 |     100 |                   
+  guest-route.tsx  |     100 |    88.88 |     100 |     100 | 8                 
+-------------------|---------|----------|---------|---------|-------------------
+
+=============================== Coverage summary ===============================
+Statements   : 96.87% ( 527/544 )
+Branches     : 90.78% ( 335/369 )
+Functions    : 97.1% ( 201/207 )
+Lines        : 97.5% ( 469/481 )
+================================================================================

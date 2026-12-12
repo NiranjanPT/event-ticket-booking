@@ -1,0 +1,444 @@
+
+> event-ticket-booking-backend@0.1.0 test:coverage
+> node scripts/run-vitest.ts run --coverage --reporter=verbose
+
+
+ RUN  v5.1.2 C:/dev/event-ticket-booking/backend
+      Coverage enabled with v8
+
+ ✓ tests/integration/events.search.test.ts > GET /api/events/search without filters > returns 401 UNAUTHORIZED without a token 38ms
+ ✓ tests/integration/events.search.test.ts > GET /api/events/search without filters > returns the same events as GET /api/events 37ms
+ ✓ tests/integration/events.search.test.ts > GET /api/events/search by name > matches part of the text in any case, upcoming events only 25ms
+ ✓ tests/integration/events.search.test.ts > GET /api/events/search by name > trims the term before matching 25ms
+ ✓ tests/integration/events.search.test.ts > GET /api/events/search by name > matches "C++ (live)" literally 24ms
+ ✓ tests/integration/events.search.test.ts > GET /api/events/search by name > treats a dot as a dot, not as any character 24ms
+ ✓ tests/integration/events.search.test.ts > GET /api/events/search by name > accepts a term of 100 characters 23ms
+ ✓ tests/integration/events.search.test.ts > GET /api/events/search by name > returns 400 VALIDATION_ERROR for a term longer than 100 characters 22ms
+ ✓ tests/integration/events.search.test.ts > GET /api/events/search by venue > matches part of the text in any case, upcoming events only 25ms
+ ✓ tests/integration/events.search.test.ts > GET /api/events/search by venue > trims the term before matching 24ms
+ ✓ tests/integration/events.search.test.ts > GET /api/events/search by venue > matches "C++ (live)" literally 23ms
+ ✓ tests/integration/events.search.test.ts > GET /api/events/search by venue > treats a dot as a dot, not as any character 22ms
+ ✓ tests/integration/events.search.test.ts > GET /api/events/search by venue > accepts a term of 100 characters 21ms
+ ✓ tests/integration/events.search.test.ts > GET /api/events/search by venue > returns 400 VALIDATION_ERROR for a term longer than 100 characters 21ms
+ ✓ tests/integration/events.search.test.ts > GET /api/events/search by category > matches the category exactly 13ms
+ ✓ tests/integration/events.search.test.ts > GET /api/events/search by category > returns 400 VALIDATION_ERROR for an unknown category 9ms
+ ✓ tests/integration/events.search.test.ts > GET /api/events/search by start date > filters with from exactly at a start 22ms
+ ✓ tests/integration/events.search.test.ts > GET /api/events/search by start date > filters with from 1 ms after a start 19ms
+ ✓ tests/integration/events.search.test.ts > GET /api/events/search by start date > filters with to exactly at a start 17ms
+ ✓ tests/integration/events.search.test.ts > GET /api/events/search by start date > filters with to 1 ms before a start 17ms
+ ✓ tests/integration/events.search.test.ts > GET /api/events/search by start date > filters with from equal to to 20ms
+ ✓ tests/integration/events.search.test.ts > GET /api/events/search by start date > filters with from with a time-zone offset 20ms
+ ✓ tests/integration/events.search.test.ts > GET /api/events/search by start date > filters with a range that starts in the past 18ms
+ ✓ tests/integration/events.search.test.ts > GET /api/events/search by start date > returns 400 VALIDATION_ERROR for an invalid from 16ms
+ ✓ tests/integration/events.search.test.ts > GET /api/events/search by start date > returns 400 VALIDATION_ERROR for a to without a time 19ms
+ ✓ tests/integration/events.search.test.ts > GET /api/events/search by start date > returns 400 VALIDATION_ERROR for from after to 16ms
+ ✓ tests/integration/events.search.test.ts > GET /api/events/search by price > filters with minPrice exactly at a price 19ms
+ ✓ tests/integration/events.search.test.ts > GET /api/events/search by price > filters with minPrice 1 paisa above a price 18ms
+ ✓ tests/integration/events.search.test.ts > GET /api/events/search by price > filters with maxPrice exactly at a price 20ms
+ ✓ tests/integration/events.search.test.ts > GET /api/events/search by price > filters with maxPrice 1 paisa below a price 15ms
+ ✓ tests/integration/events.search.test.ts > GET /api/events/search by price > filters with minPrice equal to maxPrice 16ms
+ ✓ tests/integration/events.search.test.ts > GET /api/events/search by price > filters with minPrice 0 15ms
+ ✓ tests/integration/events.search.test.ts > GET /api/events/search by price > returns 400 VALIDATION_ERROR for a word 16ms
+ ✓ tests/integration/events.search.test.ts > GET /api/events/search by price > returns 400 VALIDATION_ERROR for a negative number 17ms
+ ✓ tests/integration/events.search.test.ts > GET /api/events/search by price > returns 400 VALIDATION_ERROR for a decimal 17ms
+ ✓ tests/integration/events.search.test.ts > GET /api/events/search by price > returns 400 VALIDATION_ERROR for exponent notation 19ms
+ ✓ tests/integration/events.search.test.ts > GET /api/events/search by price > returns 400 VALIDATION_ERROR for a leading space 16ms
+ ✓ tests/integration/events.search.test.ts > GET /api/events/search by price > returns 400 VALIDATION_ERROR for an unsafe integer minPrice 18ms
+ ✓ tests/integration/events.search.test.ts > GET /api/events/search by price > returns 400 VALIDATION_ERROR for an unsafe integer maxPrice 13ms
+ ✓ tests/integration/events.search.test.ts > GET /api/events/search by price > returns 400 VALIDATION_ERROR for minPrice above maxPrice 18ms
+ ✓ tests/integration/events.search.test.ts > GET /api/events/search with several filters > returns only the events that match every filter 20ms
+ ✓ tests/integration/events.search.test.ts > GET /api/events/search query hygiene > treats an empty name as absent 20ms
+ ✓ tests/integration/events.search.test.ts > GET /api/events/search query hygiene > treats an empty venue as absent 13ms
+ ✓ tests/integration/events.search.test.ts > GET /api/events/search query hygiene > treats an empty category as absent 14ms
+ ✓ tests/integration/events.search.test.ts > GET /api/events/search query hygiene > treats an empty from as absent 15ms
+ ✓ tests/integration/events.search.test.ts > GET /api/events/search query hygiene > treats an empty to as absent 16ms
+ ✓ tests/integration/events.search.test.ts > GET /api/events/search query hygiene > treats an empty minPrice as absent 12ms
+ ✓ tests/integration/events.search.test.ts > GET /api/events/search query hygiene > treats an empty maxPrice as absent 16ms
+ ✓ tests/integration/events.search.test.ts > GET /api/events/search query hygiene > treats a whitespace-only name as absent 15ms
+ ✓ tests/integration/events.search.test.ts > GET /api/events/search query hygiene > treats maxPrice 0 as a bound, not as absent 17ms
+ ✓ tests/integration/events.search.test.ts > GET /api/events/search query hygiene > ignores unknown parameters 17ms
+ ✓ tests/integration/events.search.test.ts > GET /api/events/search query hygiene > returns 400 VALIDATION_ERROR when name is given twice 16ms
+ ✓ tests/integration/events.search.test.ts > GET /api/events/search query hygiene > returns 400 VALIDATION_ERROR when category is given twice 15ms
+ ✓ tests/integration/events.search.test.ts > GET /api/events/search query hygiene > returns 400 VALIDATION_ERROR when minPrice is given twice 18ms
+ ✓ tests/integration/seed-demo-data.test.ts > seedDemoData on an empty database > creates the two demo accounts and the eight demo events, and counts them 72ms
+ ✓ tests/integration/seed-demo-data.test.ts > seedDemoData on an empty database > stores the admin as admin and the user as user, with hashed passwords that verify 32ms
+ ✓ tests/integration/seed-demo-data.test.ts > seedDemoData on an empty database > spreads the events over all four categories, with unique codes 25ms
+ ✓ tests/integration/seed-demo-data.test.ts > seedDemoData on an empty database > includes one event with only 3 seats and one sold-out event 32ms
+ ✓ tests/integration/seed-demo-data.test.ts > seedDemoData on an empty database > starts every event between 2 and 61 days after now 29ms
+ ✓ tests/integration/seed-demo-data.test.ts > seedDemoData on an empty database > counts the days from the IST date at midday IST 25ms
+ ✓ tests/integration/seed-demo-data.test.ts > seedDemoData on an empty database > counts the days from the IST date at 01:30 IST, still the day before in UTC 29ms
+ ✓ tests/integration/seed-demo-data.test.ts > seedDemoData run again > keeps two accounts and eight events, and reports them as updated 59ms
+ ✓ tests/integration/seed-demo-data.test.ts > seedDemoData run again > resets every field of a changed demo event but keeps its id 49ms
+ ✓ tests/integration/seed-demo-data.test.ts > seedDemoData run again > resets a demo account's role and password but keeps its id 56ms
+ ✓ tests/integration/seed-demo-data.test.ts > seedDemoData run again > keeps existing bookings pointing at their demo event 70ms
+ ✓ tests/integration/seed-demo-data.test.ts > seedDemoData run again > leaves users and events that are not part of the demo alone 56ms
+ ✓ tests/integration/seed-demo-data.test.ts > seedDemoData run again > moves the start dates forward when seeded later 54ms
+ ✓ tests/integration/seed-demo-data.test.ts > seedDemoData runs the model validators on its upserts > refuses a decimal price on a re-seed and keeps the stored event 31ms
+ ✓ tests/integration/seed-demo-data.test.ts > seedDemoData runs the model validators on its upserts > refuses negative seats on a re-seed and keeps the stored event 35ms
+ ✓ tests/integration/seed-demo-data.test.ts > seedDemoData runs the model validators on its upserts > refuses an unknown category on a re-seed and keeps the stored event 38ms
+ ✓ tests/integration/events.update.test.ts > PUT /api/events/:id as an admin > changes only code and returns 200 with the updated event 66ms
+ ✓ tests/integration/events.update.test.ts > PUT /api/events/:id as an admin > changes only name and returns 200 with the updated event 14ms
+ ✓ tests/integration/events.update.test.ts > PUT /api/events/:id as an admin > changes only venue and returns 200 with the updated event 15ms
+ ✓ tests/integration/events.update.test.ts > PUT /api/events/:id as an admin > changes only category and returns 200 with the updated event 16ms
+ ✓ tests/integration/events.update.test.ts > PUT /api/events/:id as an admin > changes only startsAt and returns 200 with the updated event 20ms
+ ✓ tests/integration/events.update.test.ts > PUT /api/events/:id as an admin > changes only priceInPaise and returns 200 with the updated event 15ms
+ ✓ tests/integration/events.update.test.ts > PUT /api/events/:id as an admin > stores the new code 17ms
+ ✓ tests/integration/events.update.test.ts > PUT /api/events/:id as an admin > stores the new startsAt 16ms
+ ✓ tests/integration/events.update.test.ts > PUT /api/events/:id as an admin > stores the new priceInPaise 14ms
+ ✓ tests/integration/events.update.test.ts > PUT /api/events/:id as an admin > trims and uppercases a new code 13ms
+ ✓ tests/integration/events.update.test.ts > PUT /api/events/:id as an admin > accepts a startsAt with a time-zone offset and returns it in UTC 15ms
+ ✓ tests/integration/events.update.test.ts > PUT /api/events/:id as an admin > drops unknown fields instead of storing them 14ms
+ ✓ tests/integration/events.update.test.ts > PUT /api/events/:id access > returns 401 UNAUTHORIZED without a token and changes nothing 10ms
+ ✓ tests/integration/events.update.test.ts > PUT /api/events/:id access > returns 403 FORBIDDEN for a user and changes nothing 11ms
+ ✓ tests/integration/events.update.test.ts > PUT /api/events/:id access > returns 403 for a user even with an invalid body and a malformed id 8ms
+ ✓ tests/integration/events.update.test.ts > PUT /api/events/:id with an id that matches no event > returns 404 EVENT_NOT_FOUND for a malformed id 9ms
+ ✓ tests/integration/events.update.test.ts > PUT /api/events/:id with an id that matches no event > returns 404 EVENT_NOT_FOUND for a short number 8ms
+ ✓ tests/integration/events.update.test.ts > PUT /api/events/:id with an id that matches no event > returns 404 EVENT_NOT_FOUND for the word search 10ms
+ ✓ tests/integration/events.update.test.ts > PUT /api/events/:id with an id that matches no event > returns 404 EVENT_NOT_FOUND for an unknown ObjectId 9ms
+ ✓ tests/integration/events.update.test.ts > PUT /api/events/:id with an invalid body > returns 400 VALIDATION_ERROR for seatsAvailable alone and changes nothing 13ms
+ ✓ tests/integration/events.update.test.ts > PUT /api/events/:id with an invalid body > returns 400 VALIDATION_ERROR for seatsAvailable with a valid field and changes nothing 13ms
+ ✓ tests/integration/events.update.test.ts > PUT /api/events/:id with an invalid body > returns 400 VALIDATION_ERROR for an empty body and changes nothing 12ms
+ ✓ tests/integration/events.update.test.ts > PUT /api/events/:id with an invalid body > returns 400 VALIDATION_ERROR for only unknown fields and changes nothing 11ms
+ ✓ tests/integration/events.update.test.ts > PUT /api/events/:id with an invalid body > returns 400 VALIDATION_ERROR for a blank code and changes nothing 11ms
+ ✓ tests/integration/events.update.test.ts > PUT /api/events/:id with an invalid body > returns 400 VALIDATION_ERROR for a blank name and changes nothing 13ms
+ ✓ tests/integration/events.update.test.ts > PUT /api/events/:id with an invalid body > returns 400 VALIDATION_ERROR for an unknown category and changes nothing 11ms
+ ✓ tests/integration/events.update.test.ts > PUT /api/events/:id with an invalid body > returns 400 VALIDATION_ERROR for an invalid date and changes nothing 12ms
+ ✓ tests/integration/events.update.test.ts > PUT /api/events/:id with an invalid body > returns 400 VALIDATION_ERROR for a date without a time and changes nothing 15ms
+ ✓ tests/integration/events.update.test.ts > PUT /api/events/:id with an invalid body > returns 400 VALIDATION_ERROR for a negative price and changes nothing 12ms
+ ✓ tests/integration/events.update.test.ts > PUT /api/events/:id with an invalid body > returns 400 VALIDATION_ERROR for a decimal price and changes nothing 12ms
+ ✓ tests/integration/events.update.test.ts > PUT /api/events/:id with an invalid body > returns 400 VALIDATION_ERROR for a price sent as a string and changes nothing 11ms
+ ✓ tests/integration/events.update.test.ts > PUT /api/events/:id with an invalid body > returns 400 VALIDATION_ERROR for a null price and changes nothing 12ms
+ ✓ tests/integration/events.update.test.ts > PUT /api/events/:id with an invalid body > returns 400 VALIDATION_ERROR when there is no body at all 13ms
+ ✓ tests/integration/events.update.test.ts > PUT /api/events/:id with an invalid body > returns 400, not 404, for an invalid body on an unknown id 8ms
+ ✓ tests/integration/events.update.test.ts > PUT /api/events/:id and the start time > returns 400 VALIDATION_ERROR for a startsAt exactly now and changes nothing 10ms
+ ✓ tests/integration/events.update.test.ts > PUT /api/events/:id and the start time > returns 400 VALIDATION_ERROR for a startsAt in the past and changes nothing 12ms
+ ✓ tests/integration/events.update.test.ts > PUT /api/events/:id and the start time > renames an event that has already started 14ms
+ ✓ tests/integration/events.update.test.ts > PUT /api/events/:id and the start time > moves an event that has already started to a future start 15ms
+ ✓ tests/integration/events.update.test.ts > PUT /api/events/:id and the start time > returns 400, not 404, for a past startsAt on an unknown id 10ms
+ ✓ tests/integration/events.update.test.ts > PUT /api/events/:id with a code > returns 409 EVENT_CODE_TAKEN for another event's code: the same code, and changes nothing 21ms
+ ✓ tests/integration/events.update.test.ts > PUT /api/events/:id with a code > returns 409 EVENT_CODE_TAKEN for another event's code: the code in another case, and changes nothing 14ms
+ ✓ tests/integration/events.update.test.ts > PUT /api/events/:id with a code > returns 409 EVENT_CODE_TAKEN for another event's code: the code with padding, and changes nothing 14ms
+ ✓ tests/integration/events.update.test.ts > PUT /api/events/:id with a code > keeps its own code sent in another case 13ms
+ ✓ tests/integration/events.update.test.ts > PUT /api/events/:id with a code > returns 404, not 409, for a taken code on an unknown id 10ms
+ ✓ tests/integration/bookings.book.test.ts > POST /api/events/:id/book > returns 201 with the booking, takes the seats and stores the booking 74ms
+ ✓ tests/integration/bookings.book.test.ts > POST /api/events/:id/book > lets an admin book 18ms
+ ✓ tests/integration/bookings.book.test.ts > POST /api/events/:id/book > returns 401 without a token and leaves the seats unchanged 9ms
+ ✓ tests/integration/bookings.book.test.ts > POST /api/events/:id/book with an invalid ticket count > returns 400 for the string "2" and leaves the seats unchanged 15ms
+ ✓ tests/integration/bookings.book.test.ts > POST /api/events/:id/book with an invalid ticket count > returns 400 for 2.5 and leaves the seats unchanged 21ms
+ ✓ tests/integration/bookings.book.test.ts > POST /api/events/:id/book with an invalid ticket count > returns 400 for 0 and leaves the seats unchanged 12ms
+ ✓ tests/integration/bookings.book.test.ts > POST /api/events/:id/book with an invalid ticket count > returns 400 for -1 and leaves the seats unchanged 15ms
+ ✓ tests/integration/bookings.book.test.ts > POST /api/events/:id/book with an invalid ticket count > returns 400 for null and leaves the seats unchanged 12ms
+ ✓ tests/integration/bookings.book.test.ts > POST /api/events/:id/book with an invalid ticket count > returns 400 for a missing key and leaves the seats unchanged 14ms
+ ✓ tests/integration/bookings.book.test.ts > POST /api/events/:id/book with an invalid ticket count > returns 400 when no body is sent 13ms
+ ✓ tests/integration/bookings.book.test.ts > POST /api/events/:id/book with an invalid ticket count > returns 400 before 404 for a bad count on an unknown event 9ms
+ ✓ tests/integration/bookings.book.test.ts > POST /api/events/:id/book refusals > returns 404 EVENT_NOT_FOUND for a malformed id and stores nothing 14ms
+ ✓ tests/integration/bookings.book.test.ts > POST /api/events/:id/book refusals > returns 404 EVENT_NOT_FOUND for an unknown ObjectId and stores nothing 16ms
+ ✓ tests/integration/bookings.book.test.ts > POST /api/events/:id/book refusals > returns 409 EVENT_ALREADY_STARTED for an event starting exactly now 15ms
+ ✓ tests/integration/bookings.book.test.ts > POST /api/events/:id/book refusals > returns 409 EVENT_ALREADY_STARTED for an event starting in the past 13ms
+ ✓ tests/integration/bookings.book.test.ts > POST /api/events/:id/book refusals > returns 409 NOT_ENOUGH_SEATS for more tickets than seats 14ms
+ ✓ tests/integration/bookings.book.test.ts > POST /api/events/:id/book refusals > returns 409 NOT_ENOUGH_SEATS for a sold-out event 15ms
+ ✓ tests/integration/bookings.book.test.ts > POST /api/events/:id/book refusals > books every remaining seat 17ms
+ ✓ tests/integration/bookings.book.test.ts > POST /api/events/:id/book refusals > returns EVENT_ALREADY_STARTED for an event that has started and is sold out 14ms
+ ✓ tests/integration/events.create.test.ts > POST /api/events as an admin > returns 201 with the event, exposing id instead of _id 53ms
+ ✓ tests/integration/events.create.test.ts > POST /api/events as an admin > stores the event with startsAt as a date 16ms
+ ✓ tests/integration/events.create.test.ts > POST /api/events as an admin > trims and uppercases the code before storing it 11ms
+ ✓ tests/integration/events.create.test.ts > POST /api/events as an admin > accepts a startsAt with a time-zone offset and returns it in UTC 11ms
+ ✓ tests/integration/events.create.test.ts > POST /api/events access > returns 401 UNAUTHORIZED without a token and stores nothing 6ms
+ ✓ tests/integration/events.create.test.ts > POST /api/events access > returns 403 FORBIDDEN for a user and stores nothing 16ms
+ ✓ tests/integration/events.create.test.ts > POST /api/events access > returns 403 for a user even when the body is invalid 12ms
+ ✓ tests/integration/events.create.test.ts > POST /api/events with an invalid body > returns 400 VALIDATION_ERROR for a missing name and stores nothing 9ms
+ ✓ tests/integration/events.create.test.ts > POST /api/events with an invalid body > returns 400 VALIDATION_ERROR for a blank code and stores nothing 10ms
+ ✓ tests/integration/events.create.test.ts > POST /api/events with an invalid body > returns 400 VALIDATION_ERROR for a blank venue and stores nothing 9ms
+ ✓ tests/integration/events.create.test.ts > POST /api/events with an invalid body > returns 400 VALIDATION_ERROR for an unknown category and stores nothing 8ms
+ ✓ tests/integration/events.create.test.ts > POST /api/events with an invalid body > returns 400 VALIDATION_ERROR for a negative price and stores nothing 10ms
+ ✓ tests/integration/events.create.test.ts > POST /api/events with an invalid body > returns 400 VALIDATION_ERROR for a decimal price and stores nothing 10ms
+ ✓ tests/integration/events.create.test.ts > POST /api/events with an invalid body > returns 400 VALIDATION_ERROR for a price sent as a string and stores nothing 9ms
+ ✓ tests/integration/events.create.test.ts > POST /api/events with an invalid body > returns 400 VALIDATION_ERROR for negative seats and stores nothing 9ms
+ ✓ tests/integration/events.create.test.ts > POST /api/events with an invalid body > returns 400 VALIDATION_ERROR for decimal seats and stores nothing 10ms
+ ✓ tests/integration/events.create.test.ts > POST /api/events with an invalid body > returns 400 VALIDATION_ERROR for an invalid date and stores nothing 10ms
+ ✓ tests/integration/events.create.test.ts > POST /api/events with an invalid body > returns 400 VALIDATION_ERROR for a date without a time and stores nothing 9ms
+ ✓ tests/integration/events.create.test.ts > POST /api/events with an invalid body > returns 400 VALIDATION_ERROR when startsAt is not in the future 9ms
+ ✓ tests/integration/events.create.test.ts > POST /api/events with an invalid body > returns 400 VALIDATION_ERROR when there is no body at all 8ms
+ ✓ tests/integration/events.create.test.ts > POST /api/events with a code already in use > returns 409 EVENT_CODE_TAKEN for the same code and stores nothing new 13ms
+ ✓ tests/integration/events.create.test.ts > POST /api/events with a code already in use > returns 409 EVENT_CODE_TAKEN for the code in another case and stores nothing new 12ms
+ ✓ tests/integration/events.create.test.ts > POST /api/events with a code already in use > returns 409 EVENT_CODE_TAKEN for the code with spaces around it and stores nothing new 14ms
+ ✓ tests/integration/events.create.test.ts > POST /api/events with a code already in use > lets only one of two simultaneous creates with the same code succeed 15ms
+ ✓ tests/integration/events.add-seats.test.ts > POST /api/events/:id/add-seats > returns 200 with the updated event and stores the new seat count 65ms
+ ✓ tests/integration/events.add-seats.test.ts > POST /api/events/:id/add-seats > adds seats to a sold-out event 17ms
+ ✓ tests/integration/events.add-seats.test.ts > POST /api/events/:id/add-seats > accepts 10000 seats, the cap 16ms
+ ✓ tests/integration/events.add-seats.test.ts > POST /api/events/:id/add-seats > returns 401 without a token and keeps the seats 10ms
+ ✓ tests/integration/events.add-seats.test.ts > POST /api/events/:id/add-seats > returns 403 for a user and keeps the seats 19ms
+ ✓ tests/integration/events.add-seats.test.ts > POST /api/events/:id/add-seats > returns 403 before 400 for a user with an invalid body 15ms
+ ✓ tests/integration/events.add-seats.test.ts > POST /api/events/:id/add-seats > returns 400 INVALID_SEAT_COUNT for 0 and keeps the seats 15ms
+ ✓ tests/integration/events.add-seats.test.ts > POST /api/events/:id/add-seats > returns 400 INVALID_SEAT_COUNT for -1 and keeps the seats 13ms
+ ✓ tests/integration/events.add-seats.test.ts > POST /api/events/:id/add-seats > returns 400 INVALID_SEAT_COUNT for 2.5 and keeps the seats 14ms
+ ✓ tests/integration/events.add-seats.test.ts > POST /api/events/:id/add-seats > returns 400 INVALID_SEAT_COUNT for the string "2" and keeps the seats 13ms
+ ✓ tests/integration/events.add-seats.test.ts > POST /api/events/:id/add-seats > returns 400 INVALID_SEAT_COUNT for null and keeps the seats 13ms
+ ✓ tests/integration/events.add-seats.test.ts > POST /api/events/:id/add-seats > returns 400 INVALID_SEAT_COUNT for true and keeps the seats 14ms
+ ✓ tests/integration/events.add-seats.test.ts > POST /api/events/:id/add-seats > returns 400 INVALID_SEAT_COUNT for a missing seats key and keeps the seats 11ms
+ ✓ tests/integration/events.add-seats.test.ts > POST /api/events/:id/add-seats > returns 400 INVALID_SEAT_COUNT for 10001 (above the cap) and keeps the seats 12ms
+ ✓ tests/integration/events.add-seats.test.ts > POST /api/events/:id/add-seats > returns 400 INVALID_SEAT_COUNT for 2^53 (not a safe integer) and keeps the seats 12ms
+ ✓ tests/integration/events.add-seats.test.ts > POST /api/events/:id/add-seats > returns 400 INVALID_SEAT_COUNT when no body is sent 14ms
+ ✓ tests/integration/events.add-seats.test.ts > POST /api/events/:id/add-seats > returns 400 before 404 for an invalid body on an unknown event 12ms
+ ✓ tests/integration/events.add-seats.test.ts > POST /api/events/:id/add-seats > returns 404 EVENT_NOT_FOUND for an unknown id 13ms
+ ✓ tests/integration/events.add-seats.test.ts > POST /api/events/:id/add-seats > returns 404 EVENT_NOT_FOUND for a malformed id 10ms
+ ✓ tests/integration/events.add-seats.test.ts > POST /api/events/:id/add-seats > returns 409 EVENT_ALREADY_STARTED for an event that started exactly now and keeps the seats 15ms
+ ✓ tests/integration/events.add-seats.test.ts > POST /api/events/:id/add-seats > returns 409 EVENT_ALREADY_STARTED for an event that started a day ago and keeps the seats 16ms
+ ✓ tests/integration/auth.routes.test.ts > POST /api/auth/register > returns 201 with the new user and no password hash 40ms
+ ✓ tests/integration/auth.routes.test.ts > POST /api/auth/register > stores a bcrypt hash, not the plain password 12ms
+ ✓ tests/integration/auth.routes.test.ts > POST /api/auth/register > trims and lowercases the email before storing it 10ms
+ ✓ tests/integration/auth.routes.test.ts > POST /api/auth/register > ignores a role field in the body and always creates a user 10ms
+ ✓ tests/integration/auth.routes.test.ts > POST /api/auth/register > returns 400 VALIDATION_ERROR for an invalid email 4ms
+ ✓ tests/integration/auth.routes.test.ts > POST /api/auth/register > returns 400 VALIDATION_ERROR for a missing email 3ms
+ ✓ tests/integration/auth.routes.test.ts > POST /api/auth/register > returns 400 VALIDATION_ERROR for a 7-character password 3ms
+ ✓ tests/integration/auth.routes.test.ts > POST /api/auth/register > returns 400 VALIDATION_ERROR for a missing password 4ms
+ ✓ tests/integration/auth.routes.test.ts > POST /api/auth/register > returns 400 VALIDATION_ERROR for a missing name 4ms
+ ✓ tests/integration/auth.routes.test.ts > POST /api/auth/register > returns 400 VALIDATION_ERROR for a blank name 3ms
+ ✓ tests/integration/auth.routes.test.ts > POST /api/auth/register > returns 400 VALIDATION_ERROR for a password of 73 ASCII characters 4ms
+ ✓ tests/integration/auth.routes.test.ts > POST /api/auth/register > returns 400 VALIDATION_ERROR for a password of 37 two-byte characters (74 bytes) 7ms
+ ✓ tests/integration/auth.routes.test.ts > POST /api/auth/register > accepts a password of exactly 72 bytes 10ms
+ ✓ tests/integration/auth.routes.test.ts > POST /api/auth/register > returns 400 VALIDATION_ERROR when there is no body at all 4ms
+ ✓ tests/integration/auth.routes.test.ts > POST /api/auth/register with an email already in use > returns 409 EMAIL_TAKEN for the same email 14ms
+ ✓ tests/integration/auth.routes.test.ts > POST /api/auth/register with an email already in use > returns 409 EMAIL_TAKEN for the same email in another case 12ms
+ ✓ tests/integration/auth.routes.test.ts > POST /api/auth/register with an email already in use > returns 409 when a user written in another case through the repository exists 8ms
+ ✓ tests/integration/auth.routes.test.ts > POST /api/auth/register with an email already in use > returns 409 when a user written with surrounding spaces through the repository exists 8ms
+ ✓ tests/integration/auth.routes.test.ts > POST /api/auth/register with an email already in use > lets only one of two simultaneous registrations succeed 11ms
+ ✓ tests/integration/auth.routes.test.ts > POST /api/auth/login > returns 200 with a token and the user 19ms
+ ✓ tests/integration/auth.routes.test.ts > POST /api/auth/login > issues a token signed with the secret, carrying sub and role, valid for 1 hour 12ms
+ ✓ tests/integration/auth.routes.test.ts > POST /api/auth/login > matches the email after trimming and lowercasing it 11ms
+ ✓ tests/integration/auth.routes.test.ts > POST /api/auth/login > returns 400 VALIDATION_ERROR for a whitespace-only email 3ms
+ ✓ tests/integration/auth.routes.test.ts > POST /api/auth/login > returns the same 401 INVALID_CREDENTIALS for a wrong password and an unknown email 19ms
+ ✓ tests/integration/auth.routes.test.ts > POST /api/auth/login > returns 400 VALIDATION_ERROR for a missing email 11ms
+ ✓ tests/integration/auth.routes.test.ts > POST /api/auth/login > returns 400 VALIDATION_ERROR for a missing password 10ms
+ ✓ tests/integration/auth.routes.test.ts > POST /api/auth/login > returns 400 VALIDATION_ERROR for an empty password 10ms
+ ✓ tests/integration/auth.routes.test.ts > POST /api/auth/login > returns 400 VALIDATION_ERROR for a non-string email 11ms
+ ✓ tests/integration/auth.routes.test.ts > POST /api/auth/login > returns 400 VALIDATION_ERROR when there is no body at all 10ms
+ ✓ tests/integration/bookings.cancel.test.ts > POST /api/bookings/:id/cancel > returns 200 with the cancelled booking, stores the cancellation and gives the seats back 64ms
+ ✓ tests/integration/bookings.cancel.test.ts > POST /api/bookings/:id/cancel > lets an admin cancel their own booking 20ms
+ ✓ tests/integration/bookings.cancel.test.ts > POST /api/bookings/:id/cancel > returns 401 without a token and changes nothing 15ms
+ ✓ tests/integration/bookings.cancel.test.ts > POST /api/bookings/:id/cancel > returns 404 BOOKING_NOT_FOUND for an unknown id and changes nothing 19ms
+ ✓ tests/integration/bookings.cancel.test.ts > POST /api/bookings/:id/cancel > returns 404 BOOKING_NOT_FOUND for a malformed id and changes nothing 23ms
+ ✓ tests/integration/bookings.cancel.test.ts > POST /api/bookings/:id/cancel > returns 404 BOOKING_NOT_FOUND for another user's booking and changes nothing 22ms
+ ✓ tests/integration/bookings.cancel.test.ts > POST /api/bookings/:id/cancel > returns 409 ALREADY_CANCELLED for a second cancel and gives the seats back only once 25ms
+ ✓ tests/integration/bookings.cancel.test.ts > POST /api/bookings/:id/cancel > returns 409 EVENT_ALREADY_STARTED when cancelling exactly at its start and changes nothing 21ms
+ ✓ tests/integration/bookings.cancel.test.ts > POST /api/bookings/:id/cancel > returns 409 EVENT_ALREADY_STARTED when cancelling 1 ms after its start and changes nothing 18ms
+ ✓ tests/integration/bookings.cancel.test.ts > POST /api/bookings/:id/cancel > returns 409 ALREADY_CANCELLED for a cancelled booking whose event has started 20ms
+ ✓ tests/integration/events.delete.test.ts > DELETE /api/events/:id > returns 204 with no body and removes the event 52ms
+ ✓ tests/integration/events.delete.test.ts > DELETE /api/events/:id > returns 401 without a token and keeps the event 11ms
+ ✓ tests/integration/events.delete.test.ts > DELETE /api/events/:id > returns 403 for a user and keeps the event 15ms
+ ✓ tests/integration/events.delete.test.ts > DELETE /api/events/:id > returns 404 EVENT_NOT_FOUND for an unknown id 11ms
+ ✓ tests/integration/events.delete.test.ts > DELETE /api/events/:id > returns 404 EVENT_NOT_FOUND for a malformed id 11ms
+ ✓ tests/integration/events.delete.test.ts > DELETE /api/events/:id > returns 409 EVENT_HAS_BOOKINGS for an event with one confirmed booking and changes nothing 28ms
+ ✓ tests/integration/events.delete.test.ts > DELETE /api/events/:id > returns 409 EVENT_HAS_BOOKINGS for an event with confirmed and cancelled bookings and changes nothing 26ms
+ ✓ tests/integration/events.delete.test.ts > DELETE /api/events/:id > deletes an event with only cancelled bookings, which then show event: null 31ms
+ ✓ tests/integration/bookings.concurrency.test.ts > POST /api/events/:id/book under concurrent requests > sells exactly 5 seats when 10 users each book 1 at once 192ms
+ ✓ tests/integration/bookings.concurrency.test.ts > POST /api/events/:id/book under concurrent requests > lets only one of 3 users book 3 of 5 seats at once 36ms
+ ✓ tests/integration/bookings.me.test.ts > GET /api/bookings/me > returns 200 with an empty list when the caller has no bookings 57ms
+ ✓ tests/integration/bookings.me.test.ts > GET /api/bookings/me > returns 401 without a token 11ms
+ ✓ tests/integration/bookings.me.test.ts > GET /api/bookings/me > returns only the caller's bookings, newest bookedAt first, cancelled ones included 38ms
+ ✓ tests/integration/bookings.me.test.ts > GET /api/bookings/me > orders bookings with the same bookedAt by id, descending 18ms
+ ✓ tests/integration/bookings.me.test.ts > GET /api/bookings/me > shows event: null for a booking whose event was deleted 31ms
+ ✓ tests/integration/bookings.me.test.ts > GET /api/bookings/me > shows the price at booking time after the event price changes 45ms
+ ✓ tests/integration/auth.middleware.test.ts > authenticate with a valid token > accepts the Bearer scheme and sets req.user to the id and role 38ms
+ ✓ tests/integration/auth.middleware.test.ts > authenticate with a valid token > accepts the bearer scheme and sets req.user to the id and role 8ms
+ ✓ tests/integration/auth.middleware.test.ts > authenticate with a valid token > accepts the BEARER scheme and sets req.user to the id and role 9ms
+ ✓ tests/integration/auth.middleware.test.ts > authenticate with a valid token > still accepts a token one second before it expires 9ms
+ ✓ tests/integration/auth.middleware.test.ts > authenticate rejects > no Authorization header with 401 UNAUTHORIZED 8ms
+ ✓ tests/integration/auth.middleware.test.ts > authenticate rejects > the Basic scheme with 401 UNAUTHORIZED 7ms
+ ✓ tests/integration/auth.middleware.test.ts > authenticate rejects > Bearer without a token with 401 UNAUTHORIZED 10ms
+ ✓ tests/integration/auth.middleware.test.ts > authenticate rejects > an extra part after the token with 401 UNAUTHORIZED 8ms
+ ✓ tests/integration/auth.middleware.test.ts > authenticate rejects > a malformed token with 401 UNAUTHORIZED 10ms
+ ✓ tests/integration/auth.middleware.test.ts > authenticate rejects > a token signed with another secret with 401 UNAUTHORIZED 11ms
+ ✓ tests/integration/auth.middleware.test.ts > authenticate rejects > a token signed with HS512 and our secret with 401 UNAUTHORIZED 9ms
+ ✓ tests/integration/auth.middleware.test.ts > authenticate rejects > an unsigned token (alg none) with 401 UNAUTHORIZED 7ms
+ ✓ tests/integration/auth.middleware.test.ts > authenticate rejects > a token at its exact expiry time with 401 UNAUTHORIZED 9ms
+ ✓ tests/integration/auth.middleware.test.ts > authenticate rejects > a token that expired an hour ago with 401 UNAUTHORIZED 11ms
+ ✓ tests/integration/auth.middleware.test.ts > authenticate rejects > a signed token without a role with 401 UNAUTHORIZED 7ms
+ ✓ tests/integration/auth.middleware.test.ts > authenticate rejects > a signed token without a subject with 401 UNAUTHORIZED 8ms
+ ✓ tests/integration/auth.middleware.test.ts > authenticate rejects > a signed token whose role is neither us… with 401 UNAUTHORIZED 8ms
+ ✓ tests/integration/auth.middleware.test.ts > authenticate rejects > a signed token whose subject is not a u… with 401 UNAUTHORIZED 8ms
+ ✓ tests/integration/auth.middleware.test.ts > requireAdmin > lets an admin through 8ms
+ ✓ tests/integration/auth.middleware.test.ts > requireAdmin > returns 403 FORBIDDEN for a user 9ms
+ ✓ tests/integration/auth.middleware.test.ts > requireAdmin > returns 401 before checking the role when there is no token 4ms
+ ✓ tests/integration/auth.middleware.test.ts > requireAdmin > returns 401 when mounted without authenticate, as no caller is known 10ms
+ ✓ tests/integration/auth.middleware.test.ts > authenticatedUser > returns the caller set by authenticate 7ms
+ ✓ tests/integration/auth.middleware.test.ts > authenticatedUser > returns 401 when the route has no authenticate, as no caller is known 3ms
+ ✓ tests/integration/events.list.test.ts > GET /api/events authentication > returns 401 UNAUTHORIZED without a token 28ms
+ ✓ tests/integration/events.list.test.ts > GET /api/events authentication > returns 200 with an empty list for a signed-in user when there are no events 28ms
+ ✓ tests/integration/events.list.test.ts > GET /api/events contents > returns only events that start after now, in the Event shape 21ms
+ ✓ tests/integration/events.list.test.ts > GET /api/events contents > includes sold-out events (A-17) 12ms
+ ✓ tests/integration/events.list.test.ts > GET /api/events contents > sorts the events by startsAt, earliest first 22ms
+ ✓ tests/integration/events.list.test.ts > GET /api/events contents > orders events with the same startsAt by id 13ms
+ ✓ tests/integration/bookings.cancel-concurrency.test.ts > POST /api/bookings/:id/cancel under concurrent requests > cancels once and gives the seats back once when the owner cancels twice at once 68ms
+ ✓ tests/integration/booking.model.test.ts > BookingModel > has an index on user 6ms
+ ✓ tests/integration/booking.model.test.ts > BookingModel > has an index on event and status 2ms
+ ✓ tests/integration/booking.model.test.ts > BookingModel > stores a booking written through the factory as confirmed and not cancelled 26ms
+ ✓ tests/integration/booking.model.test.ts > BookingModel rejects values the API would never store > rejects 0 tickets with a Mongoose ValidationError and stores nothing 11ms
+ ✓ tests/integration/booking.model.test.ts > BookingModel rejects values the API would never store > rejects decimal tickets with a Mongoose ValidationError and stores nothing 11ms
+ ✓ tests/integration/booking.model.test.ts > BookingModel rejects values the API would never store > rejects a negative unit price with a Mongoose ValidationError and stores nothing 12ms
+ ✓ tests/integration/booking.model.test.ts > BookingModel rejects values the API would never store > rejects a decimal unit price with a Mongoose ValidationError and stores nothing 10ms
+ ✓ tests/integration/booking.model.test.ts > BookingModel rejects values the API would never store > rejects a negative total price with a Mongoose ValidationError and stores nothing 11ms
+ ✓ tests/integration/booking.model.test.ts > BookingModel rejects values the API would never store > rejects a decimal total price with a Mongoose ValidationError and stores nothing 10ms
+ ✓ tests/integration/booking.model.test.ts > BookingModel rejects values the API would never store > rejects an unknown status with a Mongoose ValidationError and stores nothing 12ms
+ ✓ tests/integration/events.delete-race.test.ts > DELETE /api/events/:id racing a booking > refuses the delete when a booking commits between the check and the delete 102ms
+ ✓ tests/integration/event.model.test.ts > EventModel on direct writes > trims and uppercases the code 13ms
+ ✓ tests/integration/event.model.test.ts > EventModel on direct writes > trims the name and the venue 7ms
+ ✓ tests/integration/event.model.test.ts > EventModel rejects values the API would never send > rejects a negative price with a Mongoose ValidationError and stores nothing 4ms
+ ✓ tests/integration/event.model.test.ts > EventModel rejects values the API would never send > rejects a decimal price with a Mongoose ValidationError and stores nothing 2ms
+ ✓ tests/integration/event.model.test.ts > EventModel rejects values the API would never send > rejects negative seats with a Mongoose ValidationError and stores nothing 2ms
+ ✓ tests/integration/event.model.test.ts > EventModel rejects values the API would never send > rejects decimal seats with a Mongoose ValidationError and stores nothing 3ms
+ ✓ tests/integration/event.model.test.ts > EventModel rejects values the API would never send > rejects an unknown category with a Mongoose ValidationError and stores nothing 3ms
+ ✓ tests/integration/event.model.test.ts > EventModel rejects values the API would never send > still accepts an event that has already started 5ms
+ ✓ tests/integration/event.model.test.ts > EventModel rejects values the API would never send > still accepts a sold-out event with 0 seats and a free ticket 7ms
+ ✓ tests/integration/bookings.transaction.test.ts > POST /api/events/:id/book when the booking insert fails > returns 500 and gives the seats back 62ms
+ ✓ tests/integration/mongo-event.repository.test.ts > MongoEventRepository.update runs the model validators > rejects a negative price with a Mongoose ValidationError and stores nothing 21ms
+ ✓ tests/integration/mongo-event.repository.test.ts > MongoEventRepository.update runs the model validators > rejects a decimal price with a Mongoose ValidationError and stores nothing 7ms
+ ✓ tests/integration/mongo-event.repository.test.ts > MongoEventRepository.update runs the model validators > rejects an unknown category with a Mongoose ValidationError and stores nothing 4ms
+ ✓ tests/integration/user.model.test.ts > UserModel on direct writes > trims and lowercases the email 20ms
+ ✓ tests/integration/user.model.test.ts > UserModel on direct writes > trims the name 7ms
+ ✓ tests/integration/mongo-user.repository.test.ts > MongoUserRepository.create > rethrows an error that is not a duplicate key unchanged 9ms
+ ✓ tests/integration/error-handler.test.ts > errorHandler with AppError subclasses > maps ValidationError to its status, code, message and details 28ms
+ ✓ tests/integration/error-handler.test.ts > errorHandler with AppError subclasses > maps UnauthorizedError to its status, code, message and details 4ms
+ ✓ tests/integration/error-handler.test.ts > errorHandler with AppError subclasses > maps ForbiddenError to its status, code, message and details 2ms
+ ✓ tests/integration/error-handler.test.ts > errorHandler with AppError subclasses > maps NotFoundError to its status, code, message and details 2ms
+ ✓ tests/integration/error-handler.test.ts > errorHandler with AppError subclasses > maps ConflictError to its status, code, message and details 2ms
+ ✓ tests/integration/error-handler.test.ts > errorHandler with AppError subclasses > omits details when the error has none 2ms
+ ✓ tests/integration/error-handler.test.ts > errorHandler with AppError subclasses > handles an AppError rejected by an async handler 2ms
+ ✓ tests/integration/error-handler.test.ts > errorHandler with unexpected errors > returns a generic 500 INTERNAL_ERROR for a synchronous Error 3ms
+ ✓ tests/integration/error-handler.test.ts > errorHandler with unexpected errors > returns a generic 500 INTERNAL_ERROR for an async TypeError 2ms
+ ✓ tests/integration/error-handler.test.ts > errorHandler with unexpected errors > logs the original error on the server 2ms
+ ✓ tests/integration/error-handler.test.ts > errorHandler with unexpected errors > does not log expected AppErrors 3ms
+ ✓ tests/integration/error-handler.test.ts > errorHandler with unexpected errors > does not log malformed JSON bodies 11ms
+ ✓ tests/integration/app-errors.test.ts > unknown routes > returns 404 NOT_FOUND for an unknown path 24ms
+ ✓ tests/integration/app-errors.test.ts > unknown routes > returns 404 NOT_FOUND for a known path with an unsupported method 5ms
+ ✓ tests/integration/app-errors.test.ts > malformed JSON body > returns 400 VALIDATION_ERROR instead of a server error (A-24) 10ms
+ ✓ tests/integration/app-errors.test.ts > request bodies the server cannot read > returns 413 PAYLOAD_TOO_LARGE for a body over 100 kB, and logs nothing 6ms
+ ✓ tests/integration/app-errors.test.ts > request bodies the server cannot read > returns 400 VALIDATION_ERROR for a charset it cannot decode, and logs nothing 3ms
+ ✓ tests/integration/security-headers.test.ts > CORS > allows the configured origin 25ms
+ ✓ tests/integration/security-headers.test.ts > CORS > does not allow any other origin 5ms
+ ✓ tests/integration/security-headers.test.ts > security headers > sets X-Content-Type-Options: nosniff 3ms
+ ✓ tests/integration/security-headers.test.ts > security headers > does not reveal the framework through X-Powered-By 3ms
+ ✓ tests/integration/health.test.ts > GET /api/health > returns 200 with status ok 24ms
+ ✓ tests/unit/event.service.test.ts > EventService.create > stores the new event through the repository 2ms
+ ✓ tests/unit/event.service.test.ts > EventService.create > returns the stored event with its id 0ms
+ ✓ tests/unit/event.service.test.ts > EventService.create with a startsAt that is not in the future > rejects exactly now with a VALIDATION_ERROR on startsAt and stores nothing 1ms
+ ✓ tests/unit/event.service.test.ts > EventService.create with a startsAt that is not in the future > rejects 1 ms before now with a VALIDATION_ERROR on startsAt and stores nothing 0ms
+ ✓ tests/unit/event.service.test.ts > EventService.create with a startsAt that is not in the future > rejects a day before now with a VALIDATION_ERROR on startsAt and stores nothing 0ms
+ ✓ tests/unit/event.service.test.ts > EventService.create with a startsAt that is not in the future > accepts an event starting 1 ms after now 1ms
+ ✓ tests/unit/event.service.test.ts > EventService.listUpcoming > asks the repository for the events after the clock's now and returns them 0ms
+ ✓ tests/unit/event.service.test.ts > EventService.update > passes the id and the changes to the repository and returns the updated event 0ms
+ ✓ tests/unit/event.service.test.ts > EventService.update > throws NotFoundError EVENT_NOT_FOUND when no event has the id 0ms
+ ✓ tests/unit/event.service.test.ts > EventService.update with a new startsAt > rejects exactly now with a VALIDATION_ERROR on startsAt without calling the repository 0ms
+ ✓ tests/unit/event.service.test.ts > EventService.update with a new startsAt > rejects 1 ms before now with a VALIDATION_ERROR on startsAt without calling the repository 0ms
+ ✓ tests/unit/event.service.test.ts > EventService.update with a new startsAt > updates an event that has already started when startsAt is not sent 0ms
+ ✓ tests/unit/event.service.test.ts > EventService.addSeats > adds the seats to the event at the clock's now and returns the updated event 0ms
+ ✓ tests/unit/event.service.test.ts > EventService.addSeats > rejects 0 seats with INVALID_SEAT_COUNT without calling the repository 0ms
+ ✓ tests/unit/event.service.test.ts > EventService.addSeats > rejects -1 seats with INVALID_SEAT_COUNT without calling the repository 0ms
+ ✓ tests/unit/event.service.test.ts > EventService.addSeats > rejects 2.5 seats with INVALID_SEAT_COUNT without calling the repository 0ms
+ ✓ tests/unit/event.service.test.ts > EventService.addSeats > rejects the string "2" seats with INVALID_SEAT_COUNT without calling the repository 0ms
+ ✓ tests/unit/event.service.test.ts > EventService.addSeats > rejects null seats with INVALID_SEAT_COUNT without calling the repository 0ms
+ ✓ tests/unit/event.service.test.ts > EventService.addSeats > rejects undefined seats with INVALID_SEAT_COUNT without calling the repository 0ms
+ ✓ tests/unit/event.service.test.ts > EventService.addSeats > rejects 10001 (above the cap) seats with INVALID_SEAT_COUNT without calling the repository 0ms
+ ✓ tests/unit/event.service.test.ts > EventService.addSeats > accepts 10000 seats, the cap 0ms
+ ✓ tests/unit/event.service.test.ts > EventService.addSeats > throws NotFoundError EVENT_NOT_FOUND when no event has the id 0ms
+ ✓ tests/unit/event.service.test.ts > EventService.addSeats > throws EVENT_ALREADY_STARTED for an event starting exactly now and keeps its seats 0ms
+ ✓ tests/unit/event.service.test.ts > EventService.addSeats > throws EVENT_ALREADY_STARTED for an event starting 1 ms before now and keeps its seats 0ms
+ ✓ tests/unit/event.service.test.ts > EventService.delete > deletes the event 0ms
+ ✓ tests/unit/event.service.test.ts > EventService.delete > checks for confirmed bookings and deletes in one unit of work 0ms
+ ✓ tests/unit/event.service.test.ts > EventService.delete > throws EVENT_HAS_BOOKINGS and keeps an event with confirmed bookings 1ms
+ ✓ tests/unit/event.service.test.ts > EventService.delete > throws NotFoundError EVENT_NOT_FOUND when no event has the id 0ms
+ ✓ tests/unit/event.service.test.ts > EventService.search > asks the repository for the upcoming events after the clock's now with the filters 0ms
+ ✓ tests/unit/booking.service.test.ts > BookingService.book > stores a confirmed booking priced at the event price and takes the seats 3ms
+ ✓ tests/unit/booking.service.test.ts > BookingService.book > rejects 0 tickets with INVALID_TICKET_COUNT and changes nothing 1ms
+ ✓ tests/unit/booking.service.test.ts > BookingService.book > rejects -1 tickets with INVALID_TICKET_COUNT and changes nothing 0ms
+ ✓ tests/unit/booking.service.test.ts > BookingService.book > rejects 2.5 tickets with INVALID_TICKET_COUNT and changes nothing 0ms
+ ✓ tests/unit/booking.service.test.ts > BookingService.book > rejects the string "2" tickets with INVALID_TICKET_COUNT and changes nothing 0ms
+ ✓ tests/unit/booking.service.test.ts > BookingService.book > rejects null tickets with INVALID_TICKET_COUNT and changes nothing 0ms
+ ✓ tests/unit/booking.service.test.ts > BookingService.book > rejects undefined tickets with INVALID_TICKET_COUNT and changes nothing 0ms
+ ✓ tests/unit/booking.service.test.ts > BookingService.book > throws EVENT_NOT_FOUND for an unknown event and stores nothing 0ms
+ ✓ tests/unit/booking.service.test.ts > BookingService.book > throws EVENT_ALREADY_STARTED for an event starting exactly now and changes nothing 0ms
+ ✓ tests/unit/booking.service.test.ts > BookingService.book > throws EVENT_ALREADY_STARTED for an event starting 1 ms before now and changes nothing 0ms
+ ✓ tests/unit/booking.service.test.ts > BookingService.book > throws NOT_ENOUGH_SEATS for 6 tickets for 5 seats and changes nothing 0ms
+ ✓ tests/unit/booking.service.test.ts > BookingService.book > throws NOT_ENOUGH_SEATS for 1 ticket for a sold-out event and changes nothing 0ms
+ ✓ tests/unit/booking.service.test.ts > BookingService.book > books every remaining seat 1ms
+ ✓ tests/unit/booking.service.test.ts > BookingService.book > reports EVENT_ALREADY_STARTED before NOT_ENOUGH_SEATS 0ms
+ ✓ tests/unit/booking.service.test.ts > BookingService.book > takes the seats and stores the booking in one unit of work 0ms
+ ✓ tests/unit/booking.service.test.ts > BookingService.cancel > marks the booking cancelled at the clock's now, returns it and gives the seats back 1ms
+ ✓ tests/unit/booking.service.test.ts > BookingService.cancel > throws BOOKING_NOT_FOUND for an unknown booking and keeps the seats 1ms
+ ✓ tests/unit/booking.service.test.ts > BookingService.cancel > throws BOOKING_NOT_FOUND for another user's booking and keeps the seats 0ms
+ ✓ tests/unit/booking.service.test.ts > BookingService.cancel > throws ALREADY_CANCELLED for a second cancel and gives the seats back only once 0ms
+ ✓ tests/unit/booking.service.test.ts > BookingService.cancel > throws BOOKING_NOT_FOUND for another user's cancelled booking 0ms
+ ✓ tests/unit/booking.service.test.ts > BookingService.cancel > throws EVENT_ALREADY_STARTED when cancelling exactly at its start and keeps the seats 0ms
+ ✓ tests/unit/booking.service.test.ts > BookingService.cancel > throws EVENT_ALREADY_STARTED when cancelling 1 ms after its start and keeps the seats 0ms
+ ✓ tests/unit/booking.service.test.ts > BookingService.cancel > throws ALREADY_CANCELLED for a cancelled booking whose event has started 0ms
+ ✓ tests/unit/booking.service.test.ts > BookingService.cancel > cancels the booking and gives the seats back in one unit of work 0ms
+ ✓ tests/unit/seed-env.test.ts > loadSeedEnv > returns the settings, with both emails trimmed and lowercased 4ms
+ ✓ tests/unit/seed-env.test.ts > loadSeedEnv > refuses a missing MONGODB_URI, naming it 1ms
+ ✓ tests/unit/seed-env.test.ts > loadSeedEnv > refuses a missing SEED_ADMIN_EMAIL, naming it 0ms
+ ✓ tests/unit/seed-env.test.ts > loadSeedEnv > refuses a missing SEED_ADMIN_PASSWORD, naming it 0ms
+ ✓ tests/unit/seed-env.test.ts > loadSeedEnv > refuses a missing SEED_USER_EMAIL, naming it 0ms
+ ✓ tests/unit/seed-env.test.ts > loadSeedEnv > refuses a missing SEED_USER_PASSWORD, naming it 0ms
+ ✓ tests/unit/seed-env.test.ts > loadSeedEnv > refuses an empty MONGODB_URI, as an unset GitHub secret arrives 0ms
+ ✓ tests/unit/seed-env.test.ts > loadSeedEnv > refuses an empty SEED_ADMIN_EMAIL, as an unset GitHub secret arrives 0ms
+ ✓ tests/unit/seed-env.test.ts > loadSeedEnv > refuses an empty SEED_ADMIN_PASSWORD, as an unset GitHub secret arrives 0ms
+ ✓ tests/unit/seed-env.test.ts > loadSeedEnv > refuses an empty SEED_USER_EMAIL, as an unset GitHub secret arrives 0ms
+ ✓ tests/unit/seed-env.test.ts > loadSeedEnv > refuses an empty SEED_USER_PASSWORD, as an unset GitHub secret arrives 0ms
+ ✓ tests/unit/seed-env.test.ts > loadSeedEnv > refuses SEED_ADMIN_PASSWORD = "seven77": must be at least 8 characters 0ms
+ ✓ tests/unit/seed-env.test.ts > loadSeedEnv > refuses SEED_USER_PASSWORD = "seven77": must be at least 8 characters 0ms
+ ✓ tests/unit/seed-env.test.ts > loadSeedEnv > refuses SEED_ADMIN_PASSWORD = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": must be at most 72 bytes 0ms
+ ✓ tests/unit/seed-env.test.ts > loadSeedEnv > refuses SEED_USER_PASSWORD = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": must be at most 72 bytes 0ms
+ ✓ tests/unit/seed-env.test.ts > loadSeedEnv > refuses SEED_ADMIN_EMAIL = "not-an-email": must be a valid email 0ms
+ ✓ tests/unit/seed-env.test.ts > loadSeedEnv > refuses SEED_USER_EMAIL = "not-an-email": must be a valid email 0ms
+ ✓ tests/unit/seed-env.test.ts > loadSeedEnv > accepts a password of exactly 8 characters 0ms
+ ✓ tests/unit/seed-env.test.ts > loadSeedEnv > refuses the same email for the admin and the user, in any case 0ms
+ ✓ tests/unit/seed-env.test.ts > loadSeedEnv > lists every problem at once and never shows a value 0ms
+ ✓ tests/unit/auth.service.test.ts > AuthService.register > stores the hashed password, not the plain one 2ms
+ ✓ tests/unit/auth.service.test.ts > AuthService.register > creates every account with role user 0ms
+ ✓ tests/unit/auth.service.test.ts > AuthService.register > returns the new user without the password hash 1ms
+ ✓ tests/unit/auth.service.test.ts > AuthService.login > returns a token and the user without the password hash 0ms
+ ✓ tests/unit/auth.service.test.ts > AuthService.login > issues the token for the user's id and role 0ms
+ ✓ tests/unit/auth.service.test.ts > AuthService.login > rejects a wrong password with the same INVALID_CREDENTIALS error 1ms
+ ✓ tests/unit/auth.service.test.ts > AuthService.login > rejects an unknown email with the same INVALID_CREDENTIALS error 0ms
+ ✓ tests/unit/auth.service.test.ts > AuthService.login with an unknown email > still verifies the password once, against the dummy hash, then rejects 0ms
+ ✓ tests/unit/auth.service.test.ts > AuthService.login with an unknown email > computes the dummy hash once, however many logins use it 1ms
+ ✓ tests/unit/auth.service.test.ts > AuthService.login with an unknown email > rejects even when the dummy comparison succeeds 0ms
+ ✓ tests/unit/jwt-token-issuer.test.ts > JwtTokenIssuer > takes the issue time from the injected clock, so expiry follows the same clock 5ms
+ ✓ tests/unit/clock.test.ts > systemClock > returns the current time 4ms
+ ✓ tests/unit/escape-regex.test.ts > escapeRegex > leaves plain text unchanged 1ms
+ ✓ tests/unit/escape-regex.test.ts > escapeRegex > escapes the metacharacters in "C++ (live)" 0ms
+ ✓ tests/unit/escape-regex.test.ts > escapeRegex > escapes \ with a backslash 0ms
+ ✓ tests/unit/escape-regex.test.ts > escapeRegex > escapes ^ with a backslash 0ms
+ ✓ tests/unit/escape-regex.test.ts > escapeRegex > escapes $ with a backslash 0ms
+ ✓ tests/unit/escape-regex.test.ts > escapeRegex > escapes . with a backslash 0ms
+ ✓ tests/unit/escape-regex.test.ts > escapeRegex > escapes * with a backslash 0ms
+ ✓ tests/unit/escape-regex.test.ts > escapeRegex > escapes + with a backslash 0ms
+ ✓ tests/unit/escape-regex.test.ts > escapeRegex > escapes ? with a backslash 0ms
+ ✓ tests/unit/escape-regex.test.ts > escapeRegex > escapes ( with a backslash 0ms
+ ✓ tests/unit/escape-regex.test.ts > escapeRegex > escapes ) with a backslash 0ms
+ ✓ tests/unit/escape-regex.test.ts > escapeRegex > escapes [ with a backslash 0ms
+ ✓ tests/unit/escape-regex.test.ts > escapeRegex > escapes ] with a backslash 0ms
+ ✓ tests/unit/escape-regex.test.ts > escapeRegex > escapes { with a backslash 0ms
+ ✓ tests/unit/escape-regex.test.ts > escapeRegex > escapes } with a backslash 0ms
+ ✓ tests/unit/escape-regex.test.ts > escapeRegex > escapes | with a backslash 0ms
+ ✓ tests/unit/escape-regex.test.ts > escapeRegex > builds a pattern that matches the text literally 0ms
+ ✓ tests/unit/escape-regex.test.ts > escapeRegex > builds a pattern that finds "C++ (live)" inside a longer name 0ms
+
+ Test Files  32 passed (32)
+      Tests  416 passed (416)
+   Start at  16:10:16
+   Duration  33.96s (tests 60%, import 38%, worker 1%, transform 1%)
+
+    Isolate  32 workers spawned · ~95ms startup each (spawn + environment, per file)
+             at least ~2.95s faster with isolate: false — reuses workers across files instead of one per file
+
+ % Coverage report from v8
+No files with missing coverage.
+41 files fully covered.
+7 empty files skipped.
+
+=============================== Coverage summary ===============================
+Statements   : 100% ( 409/409 )
+Branches     : 100% ( 156/156 )
+Functions    : 100% ( 123/123 )
+Lines        : 100% ( 386/386 )
+================================================================================
