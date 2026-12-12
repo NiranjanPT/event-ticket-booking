@@ -119,3 +119,35 @@ describe('PUT /api/events/:id as an admin', () => {
     expect(await findStoredEvent(event.id)).not.toHaveProperty('sponsor');
   });
 });
+
+describe('PUT /api/events/:id access', () => {
+  it('returns 401 UNAUTHORIZED without a token and changes nothing', async () => {
+    const event = await createEvent();
+
+    const response = await request(app)
+      .put(`/api/events/${event.id}`)
+      .send({ name: 'Rock Night II' });
+
+    expect(response.status).toBe(401);
+    expect(response.body.error.code).toBe('UNAUTHORIZED');
+    expect(await findStoredEvent(event.id)).toMatchObject({ name: event.name });
+  });
+
+  it('returns 403 FORBIDDEN for a user and changes nothing', async () => {
+    const event = await createEvent();
+
+    const response = await updateEventAs('user', event.id, { name: 'Rock Night II' });
+
+    expect(response.status).toBe(403);
+    expect(response.body.error.code).toBe('FORBIDDEN');
+    expect(await findStoredEvent(event.id)).toMatchObject({ name: event.name });
+  });
+
+  // The role is checked before the body and the id (SPEC section 1).
+  it('returns 403 for a user even with an invalid body and a malformed id', async () => {
+    const response = await updateEventAs('user', 'not-an-id', { seatsAvailable: -5 });
+
+    expect(response.status).toBe(403);
+    expect(response.body.error.code).toBe('FORBIDDEN');
+  });
+});
