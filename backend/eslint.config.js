@@ -9,7 +9,11 @@ export default defineConfig(
   {
     rules: {
       // Express recognises error middleware by its four parameters, so unused ones are prefixed with _.
-      '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
+      // ignoreRestSiblings allows `const { name, ...rest } = obj`, the idiom for "obj without name".
+      '@typescript-eslint/no-unused-vars': [
+        'error',
+        { argsIgnorePattern: '^_', ignoreRestSiblings: true },
+      ],
     },
   },
   {
