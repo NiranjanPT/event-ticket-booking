@@ -39,4 +39,7 @@ export interface EventRepository {
   findUpcoming(after: Date, filters?: EventFilters): Promise<Event[]>;
   // The updated event, or null when no event has this id.
   update(id: string, changes: EventChanges): Promise<Event | null>;
+  // The event, or null when no event has this id.
+  findById(id: string): Promise<Event | null>;
+  saveSeatsAvailable(id: string, seats: number): Promise<void>;
 }

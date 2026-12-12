@@ -88,4 +88,13 @@ export class MongoEventRepository implements EventRepository {
       throw toCodeConflict(error);
     }
   }
+
+  async findById(id: string): Promise<Event | null> {
+    const doc = await EventModel.findById(id);
+    return doc ? toEvent(doc) : null;
+  }
+
+  async saveSeatsAvailable(id: string, seats: number): Promise<void> {
+    await EventModel.updateOne({ _id: id }, { $set: { seatsAvailable: seats } });
+  }
 }
