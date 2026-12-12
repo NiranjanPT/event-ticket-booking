@@ -160,3 +160,80 @@ describe('POST /api/events/:id/book with an invalid ticket count', () => {
     expect(response.body.error.code).toBe('INVALID_TICKET_COUNT');
   });
 });
+
+describe('POST /api/events/:id/book refusals', () => {
+  // A malformed id can't exist, so it means the same as an unknown one (A-22).
+  it.each([
+    ['a malformed id', 'not-an-id'],
+    ['an unknown ObjectId', '64b7f0c2a1b2c3d4e5f60718'],
+  ])('returns 404 EVENT_NOT_FOUND for %s and stores nothing', async (_case, id) => {
+    const { token } = await tokenAs('user');
+    const other = await createEvent({ seatsAvailable: 5 });
+
+    const response = await book(token, id, { tickets: 1 });
+
+    expect(response.status).toBe(404);
+    expect(response.body).toEqual({
+      error: { code: 'EVENT_NOT_FOUND', message: 'Event not found' },
+    });
+    expect(await storedSeats(other.id)).toBe(5);
+    expect(await storedBookings()).toEqual([]);
+  });
+
+  // Starting exactly now counts as started (SPEC section 1).
+  it.each([
+    ['exactly now', NOW],
+    ['in the past', '2026-11-30T10:00:00.000Z'],
+  ])('returns 409 EVENT_ALREADY_STARTED for an event starting %s', async (_case, startsAt) => {
+    const { token } = await tokenAs('user');
+    const event = await createEvent({ startsAt: new Date(startsAt), seatsAvailable: 5 });
+
+    const response = await book(token, event.id, { tickets: 1 });
+
+    expect(response.status).toBe(409);
+    expect(response.body).toEqual({
+      error: { code: 'EVENT_ALREADY_STARTED', message: 'Event has already started' },
+    });
+    expect(await storedSeats(event.id)).toBe(5);
+    expect(await storedBookings()).toEqual([]);
+  });
+
+  it.each([
+    ['more tickets than seats', 5, 6],
+    ['a sold-out event', 0, 1],
+  ])('returns 409 NOT_ENOUGH_SEATS for %s', async (_case, seatsAvailable, tickets) => {
+    const { token } = await tokenAs('user');
+    const event = await createEvent({ seatsAvailable });
+
+    const response = await book(token, event.id, { tickets });
+
+    expect(response.status).toBe(409);
+    expect(response.body).toEqual({
+      error: { code: 'NOT_ENOUGH_SEATS', message: 'Not enough seats available' },
+    });
+    expect(await storedSeats(event.id)).toBe(seatsAvailable);
+    expect(await storedBookings()).toEqual([]);
+  });
+
+  it('books every remaining seat', async () => {
+    const { token } = await tokenAs('user');
+    const event = await createEvent({ seatsAvailable: 3 });
+
+    const response = await book(token, event.id, { tickets: 3 });
+
+    expect(response.status).toBe(201);
+    expect(await storedSeats(event.id)).toBe(0);
+  });
+
+  // A-23: "started" is reported before "not enough seats".
+  it('returns EVENT_ALREADY_STARTED for an event that has started and is sold out', async () => {
+    const { token } = await tokenAs('user');
+    const event = await createEvent({ startsAt: new Date(NOW), seatsAvailable: 0 });
+
+    const response = await book(token, event.id, { tickets: 1 });
+
+    expect(response.status).toBe(409);
+    expect(response.body.error.code).toBe('EVENT_ALREADY_STARTED');
+    expect(await storedSeats(event.id)).toBe(0);
+  });
+});
