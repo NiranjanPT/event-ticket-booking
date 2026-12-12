@@ -1,7 +1,9 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import type { ConfirmedBookingCheck } from '../../src/modules/events/confirmed-booking-check';
 import type { NewEvent } from '../../src/modules/events/event.repository';
 import { EventService } from '../../src/modules/events/event.service';
 import { ConflictError, NotFoundError, ValidationError } from '../../src/shared/errors';
+import type { Transaction } from '../../src/shared/unit-of-work';
 import { FakeClock } from '../helpers/fake-clock';
 import {
   CREATED_AT,
@@ -11,9 +13,25 @@ import {
 
 const NOW = '2026-12-01T10:00:00.000Z';
 
+// Says yes for the event ids a test puts in it; which bookings count as confirmed is the
+// Mongo query's job (integration tests).
+class FakeConfirmedBookings implements ConfirmedBookingCheck {
+  readonly eventIds = new Set<string>();
+  // The transaction each check ran in.
+  readonly transactions: (Transaction | undefined)[] = [];
+
+  async hasConfirmedBookings(eventId: string, tx?: Transaction): Promise<boolean> {
+    this.transactions.push(tx);
+    return this.eventIds.has(eventId);
+  }
+}
+
 // Every test builds the service here, so a new dependency changes one place.
-function serviceWith(events: InMemoryEventRepository): EventService {
-  return new EventService({ events, clock: new FakeClock(NOW) });
+function serviceWith(
+  events: InMemoryEventRepository,
+  confirmedBookings = new FakeConfirmedBookings(),
+): EventService {
+  return new EventService({ events, clock: new FakeClock(NOW), confirmedBookings });
 }
 
 const rockNight: NewEvent = {
@@ -266,11 +284,13 @@ describe('EventService.addSeats', () => {
 
 describe('EventService.delete', () => {
   let events: InMemoryEventRepository;
+  let confirmedBookings: FakeConfirmedBookings;
   let service: EventService;
 
   beforeEach(() => {
     events = new InMemoryEventRepository();
-    service = serviceWith(events);
+    confirmedBookings = new FakeConfirmedBookings();
+    service = serviceWith(events, confirmedBookings);
   });
 
   it('deletes the event', async () => {
@@ -280,6 +300,21 @@ describe('EventService.delete', () => {
     await service.delete(doomed.id);
 
     expect(events.saved).toEqual([kept]);
+  });
+
+  // A-13: confirmed ticket holders must not lose their event without warning.
+  it('throws EVENT_HAS_BOOKINGS and keeps an event with confirmed bookings', async () => {
+    const booked = await events.create(rockNight);
+    confirmedBookings.eventIds.add(booked.id);
+
+    const deleting = service.delete(booked.id);
+
+    await expect(deleting).rejects.toThrow(ConflictError);
+    await expect(deleting).rejects.toMatchObject({
+      code: 'EVENT_HAS_BOOKINGS',
+      message: 'Event has confirmed bookings',
+    });
+    expect(events.saved).toEqual([booked]);
   });
 
   it('throws NotFoundError EVENT_NOT_FOUND when no event has the id', async () => {
