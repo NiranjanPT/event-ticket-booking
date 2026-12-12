@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import type { NewEvent } from '../../src/modules/events/event.repository';
 import { createEvent } from '../helpers/factories';
 import { clearTestDb, closeTestDb, connectTestDb } from '../helpers/test-db';
 
@@ -16,5 +17,30 @@ describe('EventModel on direct writes', () => {
 
     const stored = await mongoose.connection.collection('events').findOne();
     expect(stored?.code).toBe('JAZZ9');
+  });
+});
+
+describe('EventModel rejects values the API would never send', () => {
+  it.each<[string, Partial<NewEvent>]>([
+    ['a negative price', { priceInPaise: -1 }],
+    ['a decimal price', { priceInPaise: 10.5 }],
+    ['negative seats', { seatsAvailable: -1 }],
+    ['decimal seats', { seatsAvailable: 2.5 }],
+    // Cast through unknown: the type allows only the four categories, the database must too.
+    ['an unknown category', { category: 'opera' as unknown as NewEvent['category'] }],
+  ])('rejects %s with a Mongoose ValidationError and stores nothing', async (_case, overrides) => {
+    await expect(createEvent(overrides)).rejects.toThrow(mongoose.Error.ValidationError);
+
+    expect(await mongoose.connection.collection('events').countDocuments()).toBe(0);
+  });
+
+  // The factory relies on these: tests need started and sold-out events.
+  it.each<[string, Partial<NewEvent>]>([
+    ['an event that has already started', { startsAt: new Date('2020-01-01T00:00:00.000Z') }],
+    ['a sold-out event with 0 seats and a free ticket', { seatsAvailable: 0, priceInPaise: 0 }],
+  ])('still accepts %s', async (_case, overrides) => {
+    await createEvent(overrides);
+
+    expect(await mongoose.connection.collection('events').countDocuments()).toBe(1);
   });
 });
