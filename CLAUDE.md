@@ -44,7 +44,7 @@ notes/interview-notes.md       (gitignored, Niranjan's private interview prep)
 prompts/                       raw AI chat exports, managed ONLY by the human; never read, edit or create files here
 ```
 
-## Decisions (D1-D54). Record any new decision here with its date and reason.
+## Decisions (D1-D61). Record any new decision here with its date and reason.
 1. **D1 MongoDB, not PostgreSQL.** The data is relational, but owner fluency and a fast real-DB test loop
    (in-memory replica set, no Docker on Windows) won within 2 days. D2 and D3 close the consistency gap.
 2. **D2 Booking** is one atomic conditional `findOneAndUpdate({_id, seatsAvailable: {$gte: n}, startsAt: {$gt: now}},
@@ -319,6 +319,31 @@ prompts/                       raw AI chat exports, managed ONLY by the human; n
     an `ApiError` with status 0 or 5xx, while `failureCount < 2`. TanStack passes 0 after the first failure, so this means at most
     2 retries. A 4xx is never retried.
     - It is wired as `queries.retry` in `main.tsx`. Mutations keep the default of no retry, so a booking is never sent twice.
+
+55. **D55 Brand and design tokens** (2026-12-12, P11-P13). The app is "Eventify". Inter (text) and Space Grotesk (headings) come from a
+    Google Fonts `<link>` in `index.html`, wired as `--font-sans`/`--font-display` in `index.css` `@theme`. Indigo is the only accent on slate.
+    Category colours: concert violet, conference sky, sports emerald, theatre amber, each with an inline SVG icon (`components/ui/icons.tsx`, no library).
+    Layout `max-w-6xl`, grids 1/2/3 columns at `sm`/`lg`. Below `md` the navbar folds one link list behind a Menu button (CSS hides it, so there is one copy).
+56. **D56 Request timeout and cold-start hint** (2026-12-12, P11). `http.ts` aborts after `REQUEST_TIMEOUT_MS = 60_000` with an
+    `AbortController` + `setTimeout` (fake timers control it), giving `ApiError(0, 'TIMEOUT')`. Status 0 means D54 still retries queries; mutations never retry.
+    `useSlowHint(pending)` turns true after 5 s. `SubmitButton` and the skeletons then show "Server is waking up, this can take up to a minute…".
+57. **D57 Filters live in the URL as typed** (2026-12-12, P11). The URL holds dates as `YYYY-MM-DD` and prices in rupees. `toEventFilters`
+    converts them: `from` = local 00:00:00, `to` = local 23:59:59, both with the local offset (sent as `%2B`), rupees to paise.
+    An unreadable price becomes `NaN`, so the API's 400 `details` appear under the filter (D52). The form edits a draft and writes the URL on Search,
+    and it is keyed on the URL, so Clear resets it. With no filters the page lists; otherwise it searches.
+58. **D58 Query keys and refreshes** (2026-12-12, P11-P12). `['events', filters]` (events page, admin table with `{}`) and `['bookings']`.
+    Book: success invalidates both; a 409 stays in the dialog and invalidates `['events']`. Cancel: toast either way, then invalidate both.
+    Admin writes invalidate `['events']`. 409s outside a form (cancel, delete, add seats) are toasts.
+59. **D59 One Modal** (2026-12-12, P11). `components/ui/modal.tsx` is a portal, not native `<dialog>` (jsdom's `showModal` is unreliable):
+    `aria-modal`, labelled by its title, Escape/Close/backdrop close it, Tab is trapped, focus goes to `[data-autofocus]` or the first non-button field and back to the opener.
+    `ConfirmDialog` focuses the safe choice and makes the confirm button red. The ticket stepper clamps typed text to 1..seats left (on blur).
+60. **D60 EventForm** (2026-12-12, P12). One form for create and edit. `datetime-local` is local time, sent as a UTC instant; the price is typed in rupees.
+    Seats only on create (D11). **Edit sends only the fields that changed** (A-4: an untouched start time is never re-checked). API keys
+    `priceInPaise`/`seatsAvailable` map to the Price/Seats fields, and `EVENT_CODE_TAKEN` (no details) shows under Code.
+61. **D61 Frontend test helpers** (2026-12-12, P11). `test/api-handlers.ts`: `stubEndpoint(method, path, body, status)` records calls; `errorBody`;
+    `stubEmptyPages()`, which route and auth tests call because their landing pages now load data. `renderApp` renders a hidden `LocationProbe`
+    (`data-testid="location"`). Time-zone tests use `vi.stubEnv('TZ', …)` (the app tsconfig has no Node types). A test that starts a request
+    waits for it to finish, or it can land in the next test's handler.
 
 ## TDD protocol (graded: follow exactly)
 For every behaviour in the approved plan:
