@@ -54,3 +54,68 @@ describe('GET /api/events/search without filters', () => {
     expect(searched.body).toEqual(listed.body);
   });
 });
+
+describe.each(['name', 'venue'] as const)('GET /api/events/search by %s', (field) => {
+  function valuesOf(response: request.Response): string[] {
+    return (response.body as Record<string, string>[]).map((event) => event[field]);
+  }
+
+  beforeEach(async () => {
+    for (const value of [
+      'Rock Night',
+      'ROCKY Road',
+      'Jazz Evening',
+      'Learn C++ (live)',
+      'C (live)',
+    ]) {
+      await createEvent({ [field]: value });
+    }
+    await createEvent({ [field]: 'Rock Past', startsAt: new Date('2026-11-20T10:00:00.000Z') });
+  });
+
+  it('matches part of the text in any case, upcoming events only', async () => {
+    const response = await search({ [field]: 'rOcK' });
+
+    expect(response.status).toBe(200);
+    expect(valuesOf(response)).toEqual(['Rock Night', 'ROCKY Road']);
+  });
+
+  it('trims the term before matching', async () => {
+    const response = await search({ [field]: '  jazz ' });
+
+    expect(valuesOf(response)).toEqual(['Jazz Evening']);
+  });
+
+  // Metacharacters are escaped (A-14), so the term is matched as plain text.
+  it('matches "C++ (live)" literally', async () => {
+    const response = await search({ [field]: 'c++ (LIVE)' });
+
+    expect(valuesOf(response)).toEqual(['Learn C++ (live)']);
+  });
+
+  it('treats a dot as a dot, not as any character', async () => {
+    const response = await search({ [field]: '.' });
+
+    expect(response.status).toBe(200);
+    expect(valuesOf(response)).toEqual([]);
+  });
+
+  it('accepts a term of 100 characters', async () => {
+    const response = await search({ [field]: 'a'.repeat(100) });
+
+    expect(response.status).toBe(200);
+  });
+
+  it('returns 400 VALIDATION_ERROR for a term longer than 100 characters', async () => {
+    const response = await search({ [field]: 'a'.repeat(101) });
+
+    expect(response.status).toBe(400);
+    expect(response.body).toEqual({
+      error: {
+        code: 'VALIDATION_ERROR',
+        message: 'Request validation failed',
+        details: { [field]: 'must be at most 100 characters' },
+      },
+    });
+  });
+});
