@@ -1,6 +1,8 @@
 import type { Transaction } from '../../shared/unit-of-work';
 
-export type BookingStatus = 'confirmed' | 'cancelled';
+export const BOOKING_STATUSES = ['confirmed', 'cancelled'] as const;
+
+export type BookingStatus = (typeof BOOKING_STATUSES)[number];
 
 // What a booking shows of its event (SPEC 3.2).
 export interface EventSummary {
