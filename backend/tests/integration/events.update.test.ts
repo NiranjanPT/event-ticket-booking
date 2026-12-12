@@ -1,0 +1,121 @@
+import type { Express } from 'express';
+import mongoose from 'mongoose';
+import request from 'supertest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import type { Role } from '../../src/modules/auth/user.repository';
+import type { Event } from '../../src/modules/events/event.repository';
+import { createEvent, createUser, tokenFor } from '../helpers/factories';
+import { FakeClock } from '../helpers/fake-clock';
+import { buildTestApp } from '../helpers/test-app';
+import { clearTestDb, closeTestDb, connectTestDb } from '../helpers/test-db';
+
+const NOW = '2026-12-01T10:00:00.000Z';
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
+
+let clock: FakeClock;
+let app: Express;
+
+// Reads the raw document, so the tests see exactly what was persisted.
+function findStoredEvent(id: string) {
+  return mongoose.connection.collection('events').findOne({ _id: new mongoose.Types.ObjectId(id) });
+}
+
+// The event as the API returns it: dates become ISO strings.
+function asJson(event: Event) {
+  return JSON.parse(JSON.stringify(event)) as Record<string, unknown>;
+}
+
+async function tokenAs(role: Role): Promise<string> {
+  return tokenFor(await createUser({ role }), clock);
+}
+
+async function updateEventAs(role: Role, id: string, body?: object) {
+  const req = request(app)
+    .put(`/api/events/${id}`)
+    .set('Authorization', `Bearer ${await tokenAs(role)}`);
+  return body === undefined ? req : req.send(body);
+}
+
+beforeAll(connectTestDb);
+beforeEach(() => {
+  clock = new FakeClock(NOW);
+  app = buildTestApp(clock);
+});
+afterEach(clearTestDb);
+afterAll(closeTestDb);
+
+describe('PUT /api/events/:id as an admin', () => {
+  it.each<[string, Record<string, unknown>]>([
+    ['code', { code: 'ROCK25' }],
+    ['name', { name: 'Rock Night II' }],
+    ['venue', { venue: 'Jio World Garden, Mumbai' }],
+    ['category', { category: 'theatre' }],
+    ['startsAt', { startsAt: '2026-12-31T18:00:00.000Z' }],
+    ['priceInPaise', { priceInPaise: 99900 }],
+  ])('changes only %s and returns 200 with the updated event', async (_field, change) => {
+    const event = await createEvent();
+
+    const response = await updateEventAs('admin', event.id, change);
+
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual({
+      ...asJson(event),
+      ...change,
+      updatedAt: expect.stringMatching(ISO_DATE),
+    });
+  });
+
+  it.each<[string, Record<string, unknown>, Record<string, unknown>]>([
+    ['code', { code: 'ROCK25' }, { code: 'ROCK25' }],
+    [
+      'startsAt',
+      { startsAt: '2026-12-31T18:00:00.000Z' },
+      { startsAt: new Date('2026-12-31T18:00:00.000Z') },
+    ],
+    ['priceInPaise', { priceInPaise: 99900 }, { priceInPaise: 99900 }],
+  ])('stores the new %s', async (_field, change, stored) => {
+    const event = await createEvent();
+
+    const response = await updateEventAs('admin', event.id, change);
+
+    expect(response.status).toBe(200);
+    expect(await findStoredEvent(event.id)).toMatchObject({
+      name: event.name,
+      seatsAvailable: event.seatsAvailable,
+      ...stored,
+    });
+  });
+
+  it('trims and uppercases a new code', async () => {
+    const event = await createEvent();
+
+    const response = await updateEventAs('admin', event.id, { code: '  rock25 ' });
+
+    expect(response.status).toBe(200);
+    expect(response.body.code).toBe('ROCK25');
+  });
+
+  it('accepts a startsAt with a time-zone offset and returns it in UTC', async () => {
+    const event = await createEvent();
+
+    const response = await updateEventAs('admin', event.id, {
+      startsAt: '2026-12-31T23:30:00+05:30',
+    });
+
+    expect(response.status).toBe(200);
+    expect(response.body.startsAt).toBe('2026-12-31T18:00:00.000Z');
+  });
+
+  it('drops unknown fields instead of storing them', async () => {
+    const event = await createEvent();
+
+    const response = await updateEventAs('admin', event.id, {
+      name: 'Rock Night II',
+      sponsor: 'Acme',
+    });
+
+    expect(response.status).toBe(200);
+    expect(response.body).not.toHaveProperty('sponsor');
+    expect(await findStoredEvent(event.id)).not.toHaveProperty('sponsor');
+  });
+});
