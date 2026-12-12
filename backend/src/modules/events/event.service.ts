@@ -7,10 +7,31 @@ import type {
   EventRepository,
   NewEvent,
 } from './event.repository';
+import {
+  INVALID_SEAT_COUNT,
+  MAX_SEATS_PER_REQUEST,
+  SEATS_CAP_RULE,
+  SEATS_RULE,
+} from './event.schemas';
 
 export interface EventServiceDeps {
   events: EventRepository;
   clock: Clock;
+}
+
+// A-12: a whole number from 1 to the cap. Number.isInteger is false for strings and null too, so
+// a caller that bypasses the types is refused as well.
+function assertValidSeatCount(seats: number): void {
+  if (!Number.isInteger(seats) || seats < 1) {
+    throw new ValidationError(INVALID_SEAT_COUNT.code, INVALID_SEAT_COUNT.message, {
+      seats: SEATS_RULE,
+    });
+  }
+  if (seats > MAX_SEATS_PER_REQUEST) {
+    throw new ValidationError(INVALID_SEAT_COUNT.code, INVALID_SEAT_COUNT.message, {
+      seats: SEATS_CAP_RULE,
+    });
+  }
 }
 
 export class EventService {
@@ -43,6 +64,7 @@ export class EventService {
   }
 
   async addSeats(id: string, seats: number): Promise<Event> {
+    assertValidSeatCount(seats);
     const now = this.deps.clock.now();
     // The started check and the increment are one atomic update, like booking (D2).
     const updated = await this.deps.events.addSeats(id, seats, now);
