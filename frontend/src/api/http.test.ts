@@ -189,3 +189,47 @@ describe('apiRequest on 401', () => {
     expect(sessionStore.get()).toEqual(session)
   })
 })
+
+describe('apiRequest on a hung server', () => {
+  // A fetch that never answers, and rejects the way fetch does once its signal aborts.
+  function stubHangingFetch() {
+    const calls: RequestInit[] = []
+    vi.spyOn(globalThis, 'fetch').mockImplementation((_input, init = {}) => {
+      calls.push(init)
+      return new Promise((_resolve, reject) => {
+        init.signal?.addEventListener('abort', () => reject(new DOMException('The operation was aborted.', 'AbortError')))
+        if (!init.signal) reject(new TypeError('no signal to abort with'))
+      })
+    })
+    return calls
+  }
+
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.restoreAllMocks()
+  })
+
+  it('aborts the request after 60 seconds, not before', async () => {
+    vi.useFakeTimers()
+    const calls = stubHangingFetch()
+
+    const pending = apiRequest('/api/events').catch(() => undefined)
+    await vi.advanceTimersByTimeAsync(59_999)
+    expect(calls[0].signal?.aborted).toBe(false)
+    await vi.advanceTimersByTimeAsync(1)
+    expect(calls[0].signal?.aborted).toBe(true)
+    await pending
+  })
+
+  it('rejects with TIMEOUT and a message for people', async () => {
+    vi.useFakeTimers()
+    stubHangingFetch()
+
+    const result = apiRequest('/api/events').catch((error: unknown) => error)
+    await vi.advanceTimersByTimeAsync(60_000)
+
+    const error = await result
+    expect(error).toBeInstanceOf(ApiError)
+    expect(error).toMatchObject({ status: 0, code: 'TIMEOUT', message: 'The server took too long to respond. Please try again.' })
+  })
+})
