@@ -119,3 +119,27 @@ describe.each(['name', 'venue'] as const)('GET /api/events/search by %s', (field
     });
   });
 });
+
+describe('GET /api/events/search by category', () => {
+  it('matches the category exactly', async () => {
+    await createEvent({ name: 'Rock Night', category: 'concert' });
+    await createEvent({ name: 'Dev Summit', category: 'conference' });
+    await createEvent({ name: 'Derby', category: 'sports' });
+
+    const response = await search({ category: 'concert' });
+
+    expect(response.status).toBe(200);
+    expect(namesOf(response)).toEqual(['Rock Night']);
+  });
+
+  it('returns 400 VALIDATION_ERROR for an unknown category', async () => {
+    const response = await search({ category: 'opera' });
+
+    expect(response.status).toBe(400);
+    expect(response.body.error).toEqual({
+      code: 'VALIDATION_ERROR',
+      message: 'Request validation failed',
+      details: { category: 'must be one of concert, conference, sports, theatre' },
+    });
+  });
+});
