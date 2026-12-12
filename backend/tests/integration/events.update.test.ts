@@ -151,3 +151,18 @@ describe('PUT /api/events/:id access', () => {
     expect(response.body.error.code).toBe('FORBIDDEN');
   });
 });
+
+describe('PUT /api/events/:id with an id that matches no event', () => {
+  // An id that can't exist and one that doesn't exist mean the same to the client (A-22).
+  it.each([
+    ['a malformed id', 'not-an-id'],
+    ['a short number', '123'],
+    ['the word search', 'search'],
+    ['an unknown ObjectId', '0123456789abcdef01234567'],
+  ])('returns 404 EVENT_NOT_FOUND for %s', async (_case, id) => {
+    const response = await updateEventAs('admin', id, { name: 'Rock Night II' });
+
+    expect(response.status).toBe(404);
+    expect(response.body.error).toEqual({ code: 'EVENT_NOT_FOUND', message: 'Event not found' });
+  });
+});
