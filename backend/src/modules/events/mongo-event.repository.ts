@@ -34,7 +34,8 @@ export class MongoEventRepository implements EventRepository {
   }
 
   async findUpcoming(after: Date): Promise<Event[]> {
-    const docs = await EventModel.find({ startsAt: { $gt: after } });
+    // _id breaks ties, so events starting at the same time always come back in one order (A-28).
+    const docs = await EventModel.find({ startsAt: { $gt: after } }).sort({ startsAt: 1, _id: 1 });
     return docs.map(toEvent);
   }
 }

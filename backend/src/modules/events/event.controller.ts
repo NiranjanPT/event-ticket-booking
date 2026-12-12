@@ -9,7 +9,8 @@ export class EventController {
 
   // Arrow properties keep `this` bound when Express calls the handler on its own.
   list = async (_req: Request, res: Response): Promise<void> => {
-    res.status(200).json([]);
+    const events = await this.eventService.listUpcoming();
+    res.status(200).json(events);
   };
 
   create = async (req: Request, res: Response): Promise<void> => {
