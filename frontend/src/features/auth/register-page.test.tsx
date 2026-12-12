@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react'
+import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { describe, expect, it } from 'vitest'
@@ -92,5 +92,46 @@ describe('RegisterPage', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Log in' })).toBeInTheDocument()
     expect(await screen.findByText('Account created. Please log in.')).toBeInTheDocument()
     expect(sessionStore.get()).toBeNull()
+  })
+})
+
+describe('RegisterPage errors', () => {
+  it('shows a taken email as a form error, without logging in', async () => {
+    const calls = answerAuth({
+      register: () =>
+        HttpResponse.json({ error: { code: 'EMAIL_TAKEN', message: 'Email is already registered' } }, { status: 409 }),
+    })
+    renderApp({ route: '/register' })
+
+    await fillAndSubmit()
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Email is already registered')
+    expect(calls.map((call) => call.endpoint)).toEqual(['register'])
+    expect(sessionStore.get()).toBeNull()
+  })
+
+  it("shows the API's validation messages under the matching fields", async () => {
+    answerAuth({
+      register: () =>
+        HttpResponse.json(
+          {
+            error: {
+              code: 'VALIDATION_ERROR',
+              message: 'Request validation failed',
+              details: { name: 'is required', email: 'must be a valid email', password: 'must be at least 8 characters' },
+            },
+          },
+          { status: 400 },
+        ),
+    })
+    renderApp({ route: '/register' })
+
+    await userEvent.click(screen.getByRole('button', { name: 'Create account' }))
+
+    await waitFor(() => expect(screen.getByLabelText('Name')).toHaveAttribute('aria-invalid', 'true'))
+    expect(screen.getByLabelText('Name')).toHaveAccessibleDescription('is required')
+    expect(screen.getByLabelText('Email')).toHaveAccessibleDescription('must be a valid email')
+    expect(screen.getByLabelText('Password')).toHaveAccessibleDescription('must be at least 8 characters')
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 })
