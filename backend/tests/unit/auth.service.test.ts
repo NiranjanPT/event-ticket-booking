@@ -121,3 +121,69 @@ describe('AuthService.login', () => {
     expect(tokens.issued).toEqual([]);
   });
 });
+
+// Records every call, so a test can prove the bcrypt work happens without measuring time.
+class RecordingPasswordHasher extends FakePasswordHasher {
+  readonly hashed: string[] = [];
+  readonly verified: { password: string; passwordHash: string }[] = [];
+
+  constructor(private readonly verifyAnswer?: boolean) {
+    super();
+  }
+
+  override async hash(password: string): Promise<string> {
+    const passwordHash = await super.hash(password);
+    this.hashed.push(passwordHash);
+    return passwordHash;
+  }
+
+  override async verify(password: string, passwordHash: string): Promise<boolean> {
+    this.verified.push({ password, passwordHash });
+    return this.verifyAnswer ?? super.verify(password, passwordHash);
+  }
+}
+
+// A-31: an unknown email costs the same bcrypt comparison as a wrong password, so response
+// times don't reveal which emails have accounts.
+describe('AuthService.login with an unknown email', () => {
+  const unknown = { email: 'nobody@example.com', password: 'any-password' };
+
+  function serviceWith(hasher: PasswordHasher): AuthService {
+    return new AuthService({
+      users: new InMemoryUserRepository(),
+      hasher,
+      tokens: new FakeTokenIssuer(),
+    });
+  }
+
+  it('still verifies the password once, against the dummy hash, then rejects', async () => {
+    const hasher = new RecordingPasswordHasher();
+
+    const error = await serviceWith(hasher)
+      .login(unknown)
+      .catch((rejection: unknown) => rejection);
+
+    expect(error).toMatchObject({ code: 'INVALID_CREDENTIALS' });
+    expect(hasher.verified).toEqual([{ password: 'any-password', passwordHash: hasher.hashed[0] }]);
+  });
+
+  it('computes the dummy hash once, however many logins use it', async () => {
+    const hasher = new RecordingPasswordHasher();
+    const service = serviceWith(hasher);
+
+    await service.login(unknown).catch(() => undefined);
+    await service.login(unknown).catch(() => undefined);
+
+    expect(hasher.hashed).toHaveLength(1);
+    expect(hasher.verified).toHaveLength(2);
+  });
+
+  // Even a password that happens to match the dummy hash must not log anyone in.
+  it('rejects even when the dummy comparison succeeds', async () => {
+    const error = await serviceWith(new RecordingPasswordHasher(true))
+      .login(unknown)
+      .catch((rejection: unknown) => rejection);
+
+    expect(error).toMatchObject({ code: 'INVALID_CREDENTIALS' });
+  });
+});
