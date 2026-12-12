@@ -111,3 +111,47 @@ describe('POST /api/events access', () => {
     expect(response.body.error.code).toBe('FORBIDDEN');
   });
 });
+
+describe('POST /api/events with an invalid body', () => {
+  const INTEGER_RULE = 'must be an integer of at least 0';
+  const DATE_RULE = 'must be an ISO-8601 date-time';
+  const { name: _name, ...withoutName } = rockNight;
+
+  it.each([
+    ['a missing name', withoutName, { name: 'is required' }],
+    ['a blank code', { ...rockNight, code: '   ' }, { code: 'is required' }],
+    ['a blank venue', { ...rockNight, venue: '   ' }, { venue: 'is required' }],
+    [
+      'an unknown category',
+      { ...rockNight, category: 'opera' },
+      { category: 'must be one of concert, conference, sports, theatre' },
+    ],
+    ['a negative price', { ...rockNight, priceInPaise: -1 }, { priceInPaise: INTEGER_RULE }],
+    ['a decimal price', { ...rockNight, priceInPaise: 10.5 }, { priceInPaise: INTEGER_RULE }],
+    ['a price sent as a string', { ...rockNight, priceInPaise: '100' }, { priceInPaise: INTEGER_RULE }],
+    ['negative seats', { ...rockNight, seatsAvailable: -1 }, { seatsAvailable: INTEGER_RULE }],
+    ['decimal seats', { ...rockNight, seatsAvailable: 2.5 }, { seatsAvailable: INTEGER_RULE }],
+    ['an invalid date', { ...rockNight, startsAt: 'not-a-date' }, { startsAt: DATE_RULE }],
+    ['a date without a time', { ...rockNight, startsAt: '2026-12-24' }, { startsAt: DATE_RULE }],
+  ])('returns 400 VALIDATION_ERROR for %s and stores nothing', async (_case, body, details) => {
+    const response = await createEventAs('admin', body);
+
+    expect(response.status).toBe(400);
+    expect(response.body).toEqual({
+      error: { code: 'VALIDATION_ERROR', message: 'Request validation failed', details },
+    });
+    expect(await findStoredEvents()).toHaveLength(0);
+  });
+
+  it('returns 400 VALIDATION_ERROR when there is no body at all', async () => {
+    const response = await request(app)
+      .post('/api/events')
+      .set('Authorization', `Bearer ${await tokenAs('admin')}`);
+
+    expect(response.status).toBe(400);
+    expect(response.body.error).toMatchObject({
+      code: 'VALIDATION_ERROR',
+      details: { body: 'must be a JSON object' },
+    });
+  });
+});
