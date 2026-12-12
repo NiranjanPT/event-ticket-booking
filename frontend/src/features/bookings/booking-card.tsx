@@ -72,12 +72,12 @@ export function BookingCard({ booking, now, onCancel }: BookingCardProps) {
             <button
               type="button"
               onClick={() => onCancel(booking)}
-              className="rounded-lg border border-red-200 px-3 py-1.5 text-sm font-semibold text-red-700 hover:bg-red-50"
+              className="shrink-0 rounded-lg border border-red-200 px-3 py-1.5 text-sm font-semibold whitespace-nowrap text-red-700 hover:bg-red-50"
             >
               Cancel booking
             </button>
           ) : (
-            booking.status === 'confirmed' && <p className="text-sm text-slate-500">{verdict.reason}</p>
+            booking.status === 'confirmed' && <p className="shrink-0 text-sm text-slate-500">{verdict.reason}</p>
           )}
         </div>
       </div>
