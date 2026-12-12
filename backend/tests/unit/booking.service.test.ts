@@ -1,0 +1,93 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import type {
+  Booking,
+  BookingRepository,
+  NewBooking,
+} from '../../src/modules/bookings/booking.repository';
+import { BookingService } from '../../src/modules/bookings/booking.service';
+import type { Event, NewEvent } from '../../src/modules/events/event.repository';
+import { FakeClock } from '../helpers/fake-clock';
+import { InMemoryEventRepository } from '../helpers/in-memory-event.repository';
+
+const NOW = '2026-12-01T10:00:00.000Z';
+
+// Keeps every booking it was asked to store, so tests can check exactly what was saved (or that nothing was).
+class InMemoryBookingRepository implements BookingRepository {
+  readonly saved: NewBooking[] = [];
+
+  async create(booking: NewBooking): Promise<Booking> {
+    this.saved.push(booking);
+    const { userId: _userId, ...stored } = booking;
+    return { id: `booking-${this.saved.length}`, ...stored, cancelledAt: null };
+  }
+}
+
+const rockNight: NewEvent = {
+  code: 'ROCK24',
+  name: 'Rock Night',
+  venue: 'NSCI Dome, Mumbai',
+  category: 'concert',
+  startsAt: new Date('2026-12-24T14:30:00.000Z'),
+  priceInPaise: 149900,
+  seatsAvailable: 5,
+};
+
+let events: InMemoryEventRepository;
+let bookings: InMemoryBookingRepository;
+let service: BookingService;
+
+beforeEach(() => {
+  events = new InMemoryEventRepository();
+  bookings = new InMemoryBookingRepository();
+  service = new BookingService({ events, bookings, clock: new FakeClock(NOW) });
+});
+
+function givenEvent(overrides: Partial<NewEvent> = {}): Promise<Event> {
+  return events.create({ ...rockNight, ...overrides });
+}
+
+function seatsOf(event: Event): number | undefined {
+  return events.saved.find((saved) => saved.id === event.id)?.seatsAvailable;
+}
+
+// What a booking shows of its event (SPEC 3.2).
+function summaryOf(event: Event) {
+  return {
+    id: event.id,
+    code: event.code,
+    name: event.name,
+    venue: event.venue,
+    startsAt: event.startsAt,
+  };
+}
+
+describe('BookingService.book', () => {
+  it('stores a confirmed booking priced at the event price and takes the seats', async () => {
+    const event = await givenEvent();
+
+    const booking = await service.book({ userId: 'user-1', eventId: event.id, tickets: 3 });
+
+    expect(bookings.saved).toEqual([
+      {
+        userId: 'user-1',
+        event: summaryOf(event),
+        tickets: 3,
+        unitPriceInPaise: 149900,
+        totalPriceInPaise: 449700,
+        status: 'confirmed',
+        bookedAt: new Date(NOW),
+      },
+    ]);
+    expect(booking).toEqual({
+      id: 'booking-1',
+      event: summaryOf(event),
+      tickets: 3,
+      unitPriceInPaise: 149900,
+      totalPriceInPaise: 449700,
+      status: 'confirmed',
+      bookedAt: new Date(NOW),
+      cancelledAt: null,
+    });
+    expect(seatsOf(event)).toBe(2);
+  });
+});

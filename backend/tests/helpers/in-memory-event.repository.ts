@@ -48,4 +48,13 @@ export class InMemoryEventRepository implements EventRepository {
     this.saved[index] = updated;
     return updated;
   }
+
+  async findById(id: string): Promise<Event | null> {
+    return this.saved.find((event) => event.id === id) ?? null;
+  }
+
+  async saveSeatsAvailable(id: string, seats: number): Promise<void> {
+    const index = this.saved.findIndex((event) => event.id === id);
+    this.saved[index] = { ...this.saved[index], seatsAvailable: seats };
+  }
 }
