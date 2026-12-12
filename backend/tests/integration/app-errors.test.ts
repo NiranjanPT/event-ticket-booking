@@ -1,5 +1,5 @@
 import request from 'supertest';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from 'vitest';
 import { buildTestApp } from '../helpers/test-app';
 
 describe('unknown routes', () => {
@@ -27,5 +27,44 @@ describe('malformed JSON body', () => {
     expect(response.body).toEqual({
       error: { code: 'VALIDATION_ERROR', message: 'Request body is not valid JSON' },
     });
+  });
+});
+
+// express.json() reports these as client errors of its own, not AppErrors (A-24).
+describe('request bodies the server cannot read', () => {
+  let consoleError: MockInstance<typeof console.error>;
+
+  beforeEach(() => {
+    consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    consoleError.mockRestore();
+  });
+
+  it('returns 413 PAYLOAD_TOO_LARGE for a body over 100 kB, and logs nothing', async () => {
+    const response = await request(buildTestApp())
+      .post('/api/health')
+      .set('Content-Type', 'application/json')
+      .send(JSON.stringify({ padding: 'x'.repeat(101 * 1024) }));
+
+    expect(response.status).toBe(413);
+    expect(response.body).toEqual({
+      error: { code: 'PAYLOAD_TOO_LARGE', message: 'Request body is too large' },
+    });
+    expect(consoleError).not.toHaveBeenCalled();
+  });
+
+  it('returns 400 VALIDATION_ERROR for a charset it cannot decode, and logs nothing', async () => {
+    const response = await request(buildTestApp())
+      .post('/api/health')
+      .set('Content-Type', 'application/json; charset=latin1')
+      .send('{"tickets": 2}');
+
+    expect(response.status).toBe(400);
+    expect(response.body).toEqual({
+      error: { code: 'VALIDATION_ERROR', message: 'Request body could not be read' },
+    });
+    expect(consoleError).not.toHaveBeenCalled();
   });
 });
