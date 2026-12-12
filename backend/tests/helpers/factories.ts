@@ -2,6 +2,8 @@ import { BcryptPasswordHasher } from '../../src/modules/auth/bcrypt-password-has
 import { JwtTokenIssuer } from '../../src/modules/auth/jwt-token-issuer';
 import { UserModel } from '../../src/modules/auth/user.model';
 import type { Role } from '../../src/modules/auth/user.repository';
+import { BookingModel } from '../../src/modules/bookings/booking.model';
+import type { BookingStatus } from '../../src/modules/bookings/booking.repository';
 import { EventModel } from '../../src/modules/events/event.model';
 import type { Event, NewEvent } from '../../src/modules/events/event.repository';
 import { toEvent } from '../../src/modules/events/mongo-event.repository';
@@ -91,4 +93,58 @@ export async function createEvent(options: CreateEventOptions = {}): Promise<Eve
   });
 
   return toEvent(doc);
+}
+
+export interface CreateBookingOptions {
+  userId?: string;
+  eventId?: string;
+  tickets?: number;
+  unitPriceInPaise?: number;
+  totalPriceInPaise?: number;
+  status?: BookingStatus;
+  bookedAt?: Date;
+  cancelledAt?: Date | null;
+}
+
+export interface TestBooking extends Required<CreateBookingOptions> {
+  id: string;
+}
+
+// Writes straight through the model, bypassing the service, so tests can set up any booking
+// state directly (cancelled, booked long ago, for an event that has since started).
+// Without a userId or eventId, a new user or event is created for it.
+export async function createBooking(options: CreateBookingOptions = {}): Promise<TestBooking> {
+  const userId = options.userId ?? (await createUser()).id;
+  const eventId = options.eventId ?? (await createEvent()).id;
+  const {
+    tickets = 1,
+    unitPriceInPaise = 49900,
+    totalPriceInPaise = unitPriceInPaise * tickets,
+    status = 'confirmed',
+    bookedAt = new FakeClock().now(),
+    cancelledAt = null,
+  } = options;
+
+  const doc = await BookingModel.create({
+    user: userId,
+    event: eventId,
+    tickets,
+    unitPriceInPaise,
+    totalPriceInPaise,
+    status,
+    bookedAt,
+    cancelledAt,
+  });
+
+  return {
+    id: doc._id.toString(),
+    userId,
+    eventId,
+    tickets,
+    unitPriceInPaise,
+    totalPriceInPaise,
+    status,
+    bookedAt,
+    cancelledAt,
+  };
 }
