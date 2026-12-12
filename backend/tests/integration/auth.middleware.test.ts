@@ -2,7 +2,11 @@ import express, { type Express } from 'express';
 import jwt from 'jsonwebtoken';
 import request from 'supertest';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { createAuthenticate, requireAdmin } from '../../src/modules/auth/auth.middleware';
+import {
+  authenticatedUser,
+  createAuthenticate,
+  requireAdmin,
+} from '../../src/modules/auth/auth.middleware';
 import { JwtTokenVerifier } from '../../src/modules/auth/jwt-token-verifier';
 import { errorHandler } from '../../src/shared/middleware/error-handler';
 import { createUser, tokenFor } from '../helpers/factories';
@@ -112,6 +116,21 @@ function buildAdminApp(clock: FakeClock): Express {
   return app;
 }
 
+// Handlers read the caller through authenticatedUser instead of the optional req.user.
+function buildCallerApp(clock: FakeClock): Express {
+  const authenticate = createAuthenticate(new JwtTokenVerifier(TEST_JWT_SECRET, clock));
+  const app = express();
+  app.get('/caller', authenticate, (req, res) => {
+    res.json({ user: authenticatedUser(req) });
+  });
+  // Wired without authenticate by mistake: the handler must fail closed, not run without a caller.
+  app.get('/caller-unguarded', (req, res) => {
+    res.json({ user: authenticatedUser(req) });
+  });
+  app.use(errorHandler);
+  return app;
+}
+
 let clock: FakeClock;
 
 beforeAll(connectTestDb);
@@ -203,6 +222,26 @@ describe('requireAdmin', () => {
     const response = await request(buildAdminApp(clock))
       .get('/admin-unguarded')
       .set('Authorization', `Bearer ${tokenFor(admin, new FakeClock(ISSUED_AT))}`);
+
+    expect(response.status).toBe(401);
+    expect(response.body).toEqual(UNAUTHORIZED_BODY);
+  });
+});
+
+describe('authenticatedUser', () => {
+  it('returns the caller set by authenticate', async () => {
+    const user = await createUser();
+
+    const response = await request(buildCallerApp(clock))
+      .get('/caller')
+      .set('Authorization', `Bearer ${tokenFor(user, new FakeClock(ISSUED_AT))}`);
+
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual({ user: { id: user.id, role: 'user' } });
+  });
+
+  it('returns 401 when the route has no authenticate, as no caller is known', async () => {
+    const response = await request(buildCallerApp(clock)).get('/caller-unguarded');
 
     expect(response.status).toBe(401);
     expect(response.body).toEqual(UNAUTHORIZED_BODY);
