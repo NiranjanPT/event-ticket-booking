@@ -324,4 +324,18 @@ describe('BookingService.cancel', () => {
 
     await expect(again).rejects.toMatchObject({ code: 'ALREADY_CANCELLED' });
   });
+
+  // BR-5: cancelling and returning the seats commit together or not at all, so both writes run
+  // in the same transaction. Rolling back is the Mongo adapter's job (integration tests).
+  it('cancels the booking and gives the seats back in one unit of work', async () => {
+    const event = await givenEvent();
+    const booked = await service.book({ userId: 'user-1', eventId: event.id, tickets: 2 });
+    const runsBefore = unitOfWork.runs;
+
+    await service.cancel({ userId: 'user-1', bookingId: booked.id });
+
+    expect(unitOfWork.runs - runsBefore).toBe(1);
+    expect(bookings.cancelTransactions).toEqual([FAKE_TX]);
+    expect(events.addSeatsCalls.map((call) => call.tx)).toEqual([FAKE_TX]);
+  });
 });
