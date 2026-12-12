@@ -44,7 +44,7 @@ notes/interview-notes.md       (gitignored, Niranjan's private interview prep)
 prompts/                       raw AI chat exports, managed ONLY by the human; never read, edit or create files here
 ```
 
-## Decisions (D1-D36). Record any new decision here with its date and reason.
+## Decisions (D1-D42). Record any new decision here with its date and reason.
 1. **D1 MongoDB, not PostgreSQL.** The data is relational, but owner fluency and a fast real-DB test loop
    (in-memory replica set, no Docker on Windows) won within 2 days. D2 and D3 close the consistency gap.
 2. **D2 Booking** is one atomic conditional `findOneAndUpdate({_id, seatsAvailable: {$gte: n}, startsAt: {$gt: now}},
@@ -197,6 +197,46 @@ prompts/                       raw AI chat exports, managed ONLY by the human; n
     - Transactional conditional updates on one event can still raise transient write conflicts, which `withTransaction` retries
       invisibly. 10 concurrent requests passed 5 runs in a row with no 500s.
     - Plan B (D2) was not needed.
+
+37. **D37 The seat rule in two layers, capped at 10 000** (2026-12-12, P8, cap and layers chosen by Niranjan).
+    - `event.schemas.ts` holds `MAX_SEATS_PER_REQUEST = 10_000`, `INVALID_SEAT_COUNT`, `SEATS_RULE` and `SEATS_CAP_RULE`.
+    - The controller parses `addSeatsBodySchema` (`z.int().min(1).max(10_000)`) with `parseOrThrow(..., INVALID_SEAT_COUNT)`.
+      zod's own safe-integer bound fires before `max` for 2^53, so `z.int`'s error function maps every `too_big` to the cap message.
+    - `EventService.addSeats` guards with `assertValidSeatCount` and the same code (like D33).
+    - The cap exists because Mongoose runs no model validators on `$inc`, so a huge value could push `seatsAvailable` past
+      `Number.MAX_SAFE_INTEGER` (SPEC A-12).
+38. **D38 One `addSeats` for add-seats and cancel** (2026-12-12, P8). `EventRepository.addSeats(id, seats, now, tx?)` runs
+    `findOneAndUpdate({ _id, startsAt: { $gt: now } }, { $inc: { seatsAvailable: seats } })` and returns `null` for an unknown or malformed id
+    or a started event (A-9 is the same rule for both callers).
+    - Add-seats touches one document, so it has no transaction. On `null`, one `findById` picks 404 `EVENT_NOT_FOUND` or 409 `EVENT_ALREADY_STARTED`.
+    - `events/event-errors.ts` builds `eventNotFound()` and `eventAlreadyStarted()` for every caller.
+39. **D39 Cancel: a conditional update, then `addSeats`, in one transaction** (2026-12-12, P8).
+    - `BookingRepository.cancel(id, userId, at, tx?)` runs `findOneAndUpdate({ _id, user, status: 'confirmed' }, { status: 'cancelled', cancelledAt })`
+      and returns a `BookingRecord` (the stored booking with `eventId`, no summary).
+    - On `null`, `findOwned(id, userId)` (no tx) gives 404 `BOOKING_NOT_FOUND` (unknown, malformed or another user's) or 409 `ALREADY_CANCELLED`.
+    - Then `events.addSeats(eventId, tickets, now, tx)`. `null` means "started", because a confirmed booking's event can't be deleted (D40).
+      The 409 aborts the transaction, which undoes the booking's update. That is what C6's red proved: without the transaction, the booking stayed `cancelled`.
+    - A-23's order comes from the sequence: an already-cancelled booking fails at the booking update, before the event is touched.
+    - The concurrency test (two cancels at once → one 200, one 409, seats back once) was committed with the endpoint's red. It never ran against a
+      naive cancel: the conditional update was the design from the start, and the conditional update alone passes it.
+40. **D40 Delete: a port owned by events, and check + delete in one transaction** (2026-12-12, P8).
+    - `events/confirmed-booking-check.ts` defines `ConfirmedBookingCheck.hasConfirmedBookings(eventId, tx)`, and `MongoBookingRepository`
+      implements it with `exists({ event, status: 'confirmed' })`. So events never imports bookings (DIP), and `container.ts` passes the one
+      bookings repository to both services.
+    - `tx` is **required**: the answer is only safe inside the delete's transaction.
+    - `EventService.delete` runs inside `unitOfWork.run`: check → 409 `EVENT_HAS_BOOKINGS`, then `events.delete(id, tx)` → `false` gives 404.
+    - Why this closes the race: a booking always writes the event document (`reserveSeats`), and so does the delete. The check's read sets the
+      snapshot. A booking that commits after it makes the delete hit a WriteConflict, `withTransaction` reruns the work, and the second check sees the booking.
+    - `events.delete-race.test.ts` makes the race deterministic. A spy on `hasConfirmedBookings` runs a whole booking request between the real
+      answer and the delete. Red: 204 and an orphaned confirmed booking. Green: 409, with the check called twice.
+    - The check runs first, so an unknown id that somehow has confirmed bookings would get 409, not 404. Only factories can create that state.
+41. **D41 My bookings** (2026-12-12, P8). `BookingRepository.findByUser` runs `find({ user })`, sorted `{ bookedAt: -1, _id: -1 }` (SPEC A-29),
+    and `populate('event')`. Mongoose sets a missing event to `null`, which the API shows as `event: null` (D10).
+    - The summary is read live (current name and venue), but the price is the stored `unitPriceInPaise` (A-6).
+    - `toEventSummary` lives in `bookings/event-summary.ts` for the service and the Mongo repository.
+    - `createBooking` takes a fixed `id`, like `createEvent`.
+42. **D42 Bookings index on `{ event: 1, status: 1 }`** (2026-12-12, P8). The delete check runs inside a transaction, and without this index it
+    would read every booking.
 
 ## TDD protocol (graded: follow exactly)
 For every behaviour in the approved plan:
