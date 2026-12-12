@@ -90,3 +90,14 @@ A running log, by phase, of where AI output was corrected, rejected or challenge
   - green #11 carried a bare filter because the port required it,
   - Prettier formatting got its own commit.
 - Before green #12, Claude checked that the tiebreak test really fails without `_id` in the sort (`['SECOND', 'FIRST']`), so the test is not decorative.
+
+## P6
+- Before planning, Claude asked about three things SPEC left open: how strictly to parse prices, whether to trim search terms, and what to do with
+  unknown query params. Niranjan chose digits only, trimming and ignoring.
+- **Niranjan added a rule Claude's plan missed.** A digit string such as `"99999999999999999999"` passes `/^\d+$/` but loses precision as a number.
+  Niranjan required a 400 through `Number.isSafeInteger`, recorded in SPEC 3.1 too.
+- **A test gap in Claude's plan.** No planned test exercised `!== undefined` for price bounds, because `minPrice=0` matches every event anyway. Claude added a
+  `maxPrice=0` case to red #17 and showed it fails against a truthiness check before committing it.
+- **Claude's slip, caught before a commit:** running Vitest with `--reporter=json` to count tests wrote a `backend/.vitest/` report into the
+  repo. Claude deleted it and checked the working tree was clean.
+- Claude skipped the optional `listUpcoming → search({})` refactor. Both already share one repository method, so it would have added churn for no gain.
