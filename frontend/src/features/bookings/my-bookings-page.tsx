@@ -1,6 +1,10 @@
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useState } from 'react'
 import { Link } from 'react-router'
-import { listMyBookings } from '../../api/bookings'
+import { toast } from 'sonner'
+import { cancelBooking, listMyBookings } from '../../api/bookings'
+import type { Booking } from '../../api/types'
+import { ConfirmDialog } from '../../components/ui/confirm-dialog'
 import { EmptyState, ErrorState } from '../../components/ui/empty-state'
 import { CardGridSkeleton } from '../../components/ui/skeleton'
 import { formErrorOf } from '../../lib/form-errors'
@@ -11,6 +15,20 @@ export function MyBookingsPage() {
   const bookings = useQuery({ queryKey: ['bookings'], queryFn: listMyBookings })
   const slow = useSlowHint(bookings.isPending)
   const now = new Date()
+  const [cancelling, setCancelling] = useState<Booking | null>(null)
+  const queryClient = useQueryClient()
+
+  const cancel = useMutation({
+    mutationFn: (booking: Booking) => cancelBooking(booking.id),
+    onSuccess: () => toast.success('Booking cancelled'),
+    onError: (error) => toast.error(formErrorOf(error) ?? 'Something went wrong.'),
+    // Either way the list may be stale (a 409 means it changed elsewhere), and seats came back.
+    onSettled: () => {
+      setCancelling(null)
+      void queryClient.invalidateQueries({ queryKey: ['bookings'] })
+      void queryClient.invalidateQueries({ queryKey: ['events'] })
+    },
+  })
 
   return (
     <div className="space-y-8">
@@ -37,9 +55,25 @@ export function MyBookingsPage() {
       {bookings.isSuccess && bookings.data.length > 0 && (
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {bookings.data.map((booking) => (
-            <BookingCard key={booking.id} booking={booking} now={now} onCancel={() => {}} />
+            <BookingCard key={booking.id} booking={booking} now={now} onCancel={setCancelling} />
           ))}
         </div>
+      )}
+      {cancelling && (
+        <ConfirmDialog
+          title="Cancel this booking?"
+          confirmLabel="Yes, cancel it"
+          pendingLabel="Cancelling…"
+          cancelLabel="Keep booking"
+          pending={cancel.isPending}
+          onConfirm={() => cancel.mutate(cancelling)}
+          onClose={() => setCancelling(null)}
+        >
+          <p>
+            Your {cancelling.tickets === 1 ? 'ticket' : `${cancelling.tickets} tickets`} for{' '}
+            <strong className="text-slate-900">{cancelling.event?.name}</strong> will be released for others to book.
+          </p>
+        </ConfirmDialog>
       )}
     </div>
   )
