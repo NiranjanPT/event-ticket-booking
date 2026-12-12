@@ -1,11 +1,17 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import type { Event, EventRepository, NewEvent } from '../../src/modules/events/event.repository';
+import type {
+  Event,
+  EventChanges,
+  EventRepository,
+  NewEvent,
+} from '../../src/modules/events/event.repository';
 import { EventService } from '../../src/modules/events/event.service';
 import { ValidationError } from '../../src/shared/errors';
 import { FakeClock } from '../helpers/fake-clock';
 
 const NOW = '2026-12-01T10:00:00.000Z';
 const CREATED_AT = new Date('2026-12-01T09:00:00.000Z');
+const UPDATED_AT = new Date('2026-12-01T09:30:00.000Z');
 
 class InMemoryEventRepository implements EventRepository {
   readonly saved: Event[] = [];
@@ -27,6 +33,18 @@ class InMemoryEventRepository implements EventRepository {
   async findUpcoming(after: Date): Promise<Event[]> {
     this.upcomingQueries.push(after);
     return this.saved.filter((event) => event.startsAt > after);
+  }
+
+  // Records every call, so tests can check what the service asked for (or that it asked nothing).
+  readonly updateCalls: { id: string; changes: EventChanges }[] = [];
+
+  async update(id: string, changes: EventChanges): Promise<Event | null> {
+    this.updateCalls.push({ id, changes });
+    const index = this.saved.findIndex((event) => event.id === id);
+    if (index === -1) return null;
+    const updated = { ...this.saved[index], ...changes, updatedAt: UPDATED_AT };
+    this.saved[index] = updated;
+    return updated;
   }
 }
 
@@ -114,5 +132,31 @@ describe('EventService.listUpcoming', () => {
 
     expect(events.upcomingQueries).toEqual([new Date(NOW)]);
     expect(listed).toEqual([upcoming]);
+  });
+});
+
+describe('EventService.update', () => {
+  let events: InMemoryEventRepository;
+  let service: EventService;
+
+  beforeEach(() => {
+    events = new InMemoryEventRepository();
+    service = new EventService({ events, clock: new FakeClock(NOW) });
+  });
+
+  it('passes the id and the changes to the repository and returns the updated event', async () => {
+    const stored = await events.create(rockNight);
+
+    const updated = await service.update(stored.id, { name: 'Rock Night II', priceInPaise: 99900 });
+
+    expect(events.updateCalls).toEqual([
+      { id: stored.id, changes: { name: 'Rock Night II', priceInPaise: 99900 } },
+    ]);
+    expect(updated).toEqual({
+      ...stored,
+      name: 'Rock Night II',
+      priceInPaise: 99900,
+      updatedAt: UPDATED_AT,
+    });
   });
 });
