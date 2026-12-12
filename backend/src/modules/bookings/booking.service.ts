@@ -73,10 +73,15 @@ export class BookingService {
     if (!record) {
       throw await this.cancelRefusalFor(bookingId, userId);
     }
-    // BR-5: the tickets go back to the event's seats.
+    // BR-5: the tickets go back to the event's seats, only while it has not started. The
+    // booking exists and is confirmed, so its event exists too: deleting an event with confirmed
+    // bookings is refused (A-13). A null update therefore means the event has started.
     const event = await this.deps.events.addSeats(record.eventId, record.tickets, now);
+    if (!event) {
+      throw new ConflictError('EVENT_ALREADY_STARTED', 'Event has already started');
+    }
     const { eventId: _eventId, ...booking } = record;
-    return { ...booking, event: event && toEventSummary(event) };
+    return { ...booking, event: toEventSummary(event) };
   }
 
   // The update matched nothing, so nothing was written. One read picks the error, in the order of
