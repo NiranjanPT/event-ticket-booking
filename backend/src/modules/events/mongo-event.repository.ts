@@ -50,6 +50,12 @@ function toQuery(after: Date, filters: EventFilters): QueryFilter<EventFields> {
   if (filters.name) query.name = containsText(filters.name);
   if (filters.venue) query.venue = containsText(filters.venue);
   if (filters.category) query.category = filters.category;
+
+  // Compared with undefined, not truthiness: a minPrice of 0 is a real bound.
+  const price: { $gte?: number; $lte?: number } = {};
+  if (filters.minPrice !== undefined) price.$gte = filters.minPrice;
+  if (filters.maxPrice !== undefined) price.$lte = filters.maxPrice;
+  if (Object.keys(price).length > 0) query.priceInPaise = price;
   return query;
 }
 

@@ -52,6 +52,16 @@ export const updateEventBodySchema = createEventBodySchema
 const searchTerm = () =>
   z.string().trim().max(100, { error: 'must be at most 100 characters' }).optional();
 
+// Digits only, so nothing Number() would bend into an integer ("1e3", " 5", "0x10") gets through.
+// A longer digit string loses precision as a number, hence the safe-integer check.
+const priceInPaise = () =>
+  z
+    .string()
+    .regex(/^\d+$/, { error: 'must be an integer of at least 0' })
+    .transform(Number)
+    .refine(Number.isSafeInteger, { error: `must be at most ${Number.MAX_SAFE_INTEGER}` })
+    .optional();
+
 // The search filters arrive as query-string values. Unknown parameters are stripped.
 export const searchEventsQuerySchema = z
   .object({
@@ -61,8 +71,16 @@ export const searchEventsQuerySchema = z
     // Inclusive bounds on startsAt (A-14).
     from: isoDateTime().optional(),
     to: isoDateTime().optional(),
+    // Inclusive bounds on priceInPaise, in paise like every amount in the API (D6).
+    minPrice: priceInPaise(),
+    maxPrice: priceInPaise(),
   })
   .refine(({ from, to }) => !from || !to || from <= to, {
     path: ['from'],
     error: 'must not be after to',
-  });
+  })
+  .refine(
+    ({ minPrice, maxPrice }) =>
+      minPrice === undefined || maxPrice === undefined || minPrice <= maxPrice,
+    { path: ['minPrice'], error: 'must not be more than maxPrice' },
+  );
