@@ -1,4 +1,6 @@
 import type { HydratedDocument } from 'mongoose';
+import { ConflictError } from '../../shared/errors';
+import { isDuplicateKeyError } from '../../shared/mongo-errors';
 import { type EventFields, EventModel } from './event.model';
 import type { Event, EventRepository, NewEvent } from './event.repository';
 
@@ -19,6 +21,15 @@ export function toEvent(doc: HydratedDocument<EventFields>): Event {
 
 export class MongoEventRepository implements EventRepository {
   async create(newEvent: NewEvent): Promise<Event> {
-    return toEvent(await EventModel.create(newEvent));
+    try {
+      return toEvent(await EventModel.create(newEvent));
+    } catch (error) {
+      // The unique index decides, not a lookup first: two simultaneous creates can't both pass it.
+      // The mapping lives here because only the repository knows about MongoDB error codes (D5).
+      if (isDuplicateKeyError(error)) {
+        throw new ConflictError('EVENT_CODE_TAKEN', 'Event code is already in use');
+      }
+      throw error;
+    }
   }
 }

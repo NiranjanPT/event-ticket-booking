@@ -25,8 +25,9 @@ const nonNegativeInteger = {
 
 const eventSchema = new Schema<EventFields>(
   {
+    // The unique index is what makes duplicate codes impossible, even when two creates arrive at once.
     // trim + uppercase repeat the zod normalisation for writes that bypass the API (seed, factories).
-    code: { type: String, required: true, trim: true, uppercase: true },
+    code: { type: String, required: true, unique: true, trim: true, uppercase: true },
     name: { type: String, required: true },
     venue: { type: String, required: true },
     category: { type: String, required: true, enum: EVENT_CATEGORIES },
