@@ -1,9 +1,11 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { BcryptPasswordHasher } from '../../src/modules/auth/bcrypt-password-hasher';
 import { UserModel } from '../../src/modules/auth/user.model';
-import { EVENT_CATEGORIES } from '../../src/modules/events/event.repository';
+import { BookingModel } from '../../src/modules/bookings/booking.model';
 import { EventModel } from '../../src/modules/events/event.model';
+import { EVENT_CATEGORIES } from '../../src/modules/events/event.repository';
 import { seedDemoData } from '../../src/seed/seed-demo-data';
+import { createBooking, createEvent, createUser } from '../helpers/factories';
 import { TEST_BCRYPT_COST } from '../helpers/test-app';
 import { clearTestDb, closeTestDb, connectTestDb } from '../helpers/test-db';
 
@@ -92,5 +94,104 @@ describe('seedDemoData on an empty database', () => {
 
     const jazz = await EventModel.findOne({ code: 'JAZZ-NIGHT' }).lean();
     expect(jazz?.startsAt.toISOString()).toBe(expected);
+  });
+});
+
+describe('seedDemoData run again', () => {
+  it('keeps two accounts and eight events, and reports them as updated', async () => {
+    await seed();
+
+    const result = await seed();
+
+    expect(result).toEqual({
+      users: { created: 0, updated: 2 },
+      events: { created: 0, updated: 8 },
+    });
+    expect(await UserModel.countDocuments()).toBe(2);
+    expect(await EventModel.countDocuments()).toBe(8);
+  });
+
+  it('resets every field of a changed demo event but keeps its id', async () => {
+    await seed();
+    const original = await EventModel.findOne({ code: 'JAZZ-NIGHT' }).lean();
+    await EventModel.updateOne(
+      { code: 'JAZZ-NIGHT' },
+      {
+        name: 'Renamed',
+        venue: 'Elsewhere',
+        category: 'sports',
+        priceInPaise: 1,
+        seatsAvailable: 7,
+        startsAt: new Date('2026-12-01T00:00:00.000Z'),
+      },
+    );
+
+    await seed();
+
+    const reset = await EventModel.findOne({ code: 'JAZZ-NIGHT' }).lean();
+    expect(reset?._id.toString()).toBe(original?._id.toString());
+    expect(reset).toMatchObject({
+      name: original?.name,
+      venue: original?.venue,
+      category: original?.category,
+      priceInPaise: original?.priceInPaise,
+      seatsAvailable: original?.seatsAvailable,
+      startsAt: original?.startsAt,
+    });
+  });
+
+  it("resets a demo account's role and password but keeps its id", async () => {
+    await seed();
+    const original = await UserModel.findOne({ email: ACCOUNTS.user.email }).lean();
+    await UserModel.updateOne(
+      { email: ACCOUNTS.user.email },
+      { role: 'admin', passwordHash: 'not-a-hash', name: 'Someone' },
+    );
+
+    await seed();
+
+    const reset = await UserModel.findOne({ email: ACCOUNTS.user.email }).lean();
+    expect(reset?._id.toString()).toBe(original?._id.toString());
+    expect(reset).toMatchObject({ name: 'Demo User', role: 'user' });
+    expect(await hasher.verify(ACCOUNTS.user.password, reset?.passwordHash ?? '')).toBe(true);
+  });
+
+  // Same _id, so a booking made on the demo still shows its event after a re-seed.
+  it('keeps existing bookings pointing at their demo event', async () => {
+    await seed();
+    const jazz = await EventModel.findOne({ code: 'JAZZ-NIGHT' }).lean();
+    const booking = await createBooking({ eventId: jazz?._id.toString() });
+
+    await seed();
+
+    const stored = await BookingModel.findById(booking.id).populate<{
+      event: { code: string } | null;
+    }>('event');
+    expect(stored?.event?.code).toBe('JAZZ-NIGHT');
+  });
+
+  it('leaves users and events that are not part of the demo alone', async () => {
+    const other = await createUser({ email: 'someone@example.com' });
+    const otherEvent = await createEvent({ code: 'NOT-DEMO', seatsAvailable: 42 });
+
+    await seed();
+    await seed();
+
+    expect(await UserModel.countDocuments()).toBe(3);
+    expect(await EventModel.countDocuments()).toBe(9);
+    expect(await UserModel.findById(other.id).lean()).toMatchObject({ role: 'user' });
+    expect(await EventModel.findById(otherEvent.id).lean()).toMatchObject({
+      code: 'NOT-DEMO',
+      seatsAvailable: 42,
+    });
+  });
+
+  it('moves the start dates forward when seeded later', async () => {
+    await seed();
+
+    await seed(new Date(NOW.getTime() + 5 * DAY_MS));
+
+    const jazz = await EventModel.findOne({ code: 'JAZZ-NIGHT' }).lean();
+    expect(jazz?.startsAt.toISOString()).toBe('2026-12-20T14:00:00.000Z');
   });
 });
