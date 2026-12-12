@@ -1,57 +1,15 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import type {
-  Event,
-  EventChanges,
-  EventFilters,
-  EventRepository,
-  NewEvent,
-} from '../../src/modules/events/event.repository';
+import type { NewEvent } from '../../src/modules/events/event.repository';
 import { EventService } from '../../src/modules/events/event.service';
 import { NotFoundError, ValidationError } from '../../src/shared/errors';
 import { FakeClock } from '../helpers/fake-clock';
+import {
+  CREATED_AT,
+  InMemoryEventRepository,
+  UPDATED_AT,
+} from '../helpers/in-memory-event.repository';
 
 const NOW = '2026-12-01T10:00:00.000Z';
-const CREATED_AT = new Date('2026-12-01T09:00:00.000Z');
-const UPDATED_AT = new Date('2026-12-01T09:30:00.000Z');
-
-class InMemoryEventRepository implements EventRepository {
-  readonly saved: Event[] = [];
-
-  async create(newEvent: NewEvent): Promise<Event> {
-    const event = {
-      id: String(this.saved.length + 1),
-      ...newEvent,
-      createdAt: CREATED_AT,
-      updatedAt: CREATED_AT,
-    };
-    this.saved.push(event);
-    return event;
-  }
-
-  // Records the instant it was asked about, so tests can check the service passed the clock's now.
-  readonly upcomingQueries: Date[] = [];
-
-  // The filters each call received; filtering itself is the Mongo repository's job.
-  readonly filterQueries: (EventFilters | undefined)[] = [];
-
-  async findUpcoming(after: Date, filters?: EventFilters): Promise<Event[]> {
-    this.upcomingQueries.push(after);
-    this.filterQueries.push(filters);
-    return this.saved.filter((event) => event.startsAt > after);
-  }
-
-  // Records every call, so tests can check what the service asked for (or that it asked nothing).
-  readonly updateCalls: { id: string; changes: EventChanges }[] = [];
-
-  async update(id: string, changes: EventChanges): Promise<Event | null> {
-    this.updateCalls.push({ id, changes });
-    const index = this.saved.findIndex((event) => event.id === id);
-    if (index === -1) return null;
-    const updated = { ...this.saved[index], ...changes, updatedAt: UPDATED_AT };
-    this.saved[index] = updated;
-    return updated;
-  }
-}
 
 const rockNight: NewEvent = {
   code: 'ROCK24',
