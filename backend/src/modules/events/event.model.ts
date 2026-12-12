@@ -1,5 +1,5 @@
 import { model, Schema } from 'mongoose';
-import type { Category } from './event.repository';
+import { type Category, EVENT_CATEGORIES } from './event.repository';
 
 export interface EventFields {
   code: string;
@@ -14,16 +14,25 @@ export interface EventFields {
   updatedAt: Date;
 }
 
+// The same rule as the API (an integer, at least 0), so a write that bypasses it can't store
+// a fractional price or a negative seat count either.
+const nonNegativeInteger = {
+  type: Number,
+  required: true,
+  min: 0,
+  validate: { validator: Number.isInteger, message: '{PATH} must be an integer' },
+};
+
 const eventSchema = new Schema<EventFields>(
   {
     // trim + uppercase repeat the zod normalisation for writes that bypass the API (seed, factories).
     code: { type: String, required: true, trim: true, uppercase: true },
     name: { type: String, required: true },
     venue: { type: String, required: true },
-    category: { type: String, required: true },
+    category: { type: String, required: true, enum: EVENT_CATEGORIES },
     startsAt: { type: Date, required: true },
-    priceInPaise: { type: Number, required: true },
-    seatsAvailable: { type: Number, required: true },
+    priceInPaise: nonNegativeInteger,
+    seatsAvailable: nonNegativeInteger,
   },
   { timestamps: true },
 );
