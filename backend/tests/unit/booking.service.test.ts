@@ -6,7 +6,7 @@ import type {
 } from '../../src/modules/bookings/booking.repository';
 import { BookingService } from '../../src/modules/bookings/booking.service';
 import type { Event, NewEvent } from '../../src/modules/events/event.repository';
-import { ValidationError } from '../../src/shared/errors';
+import { NotFoundError, ValidationError } from '../../src/shared/errors';
 import { FakeClock } from '../helpers/fake-clock';
 import { InMemoryEventRepository } from '../helpers/in-memory-event.repository';
 
@@ -112,6 +112,14 @@ describe('BookingService.book', () => {
     await expect(booking).rejects.toThrow(ValidationError);
     await expect(booking).rejects.toMatchObject({ code: 'INVALID_TICKET_COUNT' });
     expect(seatsOf(event)).toBe(5);
+    expect(bookings.saved).toEqual([]);
+  });
+
+  it('throws EVENT_NOT_FOUND for an unknown event and stores nothing', async () => {
+    const booking = service.book({ userId: 'user-1', eventId: 'missing', tickets: 1 });
+
+    await expect(booking).rejects.toThrow(NotFoundError);
+    await expect(booking).rejects.toMatchObject({ code: 'EVENT_NOT_FOUND' });
     expect(bookings.saved).toEqual([]);
   });
 });
