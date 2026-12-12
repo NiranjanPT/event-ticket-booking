@@ -1,6 +1,12 @@
 import type { Clock } from '../../shared/clock';
 import { NotFoundError, ValidationError } from '../../shared/errors';
-import type { Event, EventChanges, EventRepository, NewEvent } from './event.repository';
+import type {
+  Event,
+  EventChanges,
+  EventFilters,
+  EventRepository,
+  NewEvent,
+} from './event.repository';
 
 export interface EventServiceDeps {
   events: EventRepository;
@@ -17,6 +23,10 @@ export class EventService {
 
   listUpcoming(): Promise<Event[]> {
     return this.deps.events.findUpcoming(this.deps.clock.now());
+  }
+
+  search(filters: EventFilters): Promise<Event[]> {
+    return this.deps.events.findUpcoming(this.deps.clock.now(), filters);
   }
 
   // Only a new startsAt is checked: an event that has started can still be edited (A-4).
