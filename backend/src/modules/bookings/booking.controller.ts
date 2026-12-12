@@ -20,6 +20,15 @@ export class BookingController {
     res.status(201).json(booking);
   };
 
+  cancel = async (req: Request<{ id: string }>, res: Response): Promise<void> => {
+    const caller = authenticatedUser(req);
+    const booking = await this.bookingService.cancel({
+      userId: caller.id,
+      bookingId: req.params.id,
+    });
+    res.status(200).json(booking);
+  };
+
   listMine = async (req: Request, res: Response): Promise<void> => {
     const caller = authenticatedUser(req);
     const bookings = await this.bookingService.listMine(caller.id);
