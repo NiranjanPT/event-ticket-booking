@@ -1,9 +1,9 @@
-import { http, HttpResponse } from 'msw'
+import { HttpResponse } from 'msw'
 import { toast } from 'sonner'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { sessionStore } from '../features/auth/session-store'
 import { aSession } from '../test/fixtures'
-import { server } from '../test/msw-server'
+import { API, recordRequests } from '../test/record-requests'
 import { ApiError } from './api-error'
 import { apiRequest } from './http'
 
@@ -12,35 +12,6 @@ vi.mock('sonner', () => ({ toast: { error: vi.fn() } }))
 afterEach(() => {
   vi.clearAllMocks()
 })
-
-const API = 'http://api.test'
-
-interface Seen {
-  method: string
-  url: string
-  contentType: string | null
-  authorization: string | null
-  body: unknown
-}
-
-// Records what reached the API and answers with the given response.
-function recordRequests(answer: () => Response = () => HttpResponse.json({ ok: true })): Seen[] {
-  const seen: Seen[] = []
-  server.use(
-    http.all(`${API}/*`, async ({ request }) => {
-      const text = await request.text()
-      seen.push({
-        method: request.method,
-        url: request.url,
-        contentType: request.headers.get('Content-Type'),
-        authorization: request.headers.get('Authorization'),
-        body: text ? JSON.parse(text) : undefined,
-      })
-      return answer()
-    }),
-  )
-  return seen
-}
 
 describe('apiRequest', () => {
   describe('the request it sends', () => {
