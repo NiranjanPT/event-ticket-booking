@@ -43,7 +43,7 @@ The brief defines 11 endpoints. `GET /api/health` is added for deployment health
 | 7 | DELETE | `/api/events/:id` | admin | none | 204, no body | 401 `UNAUTHORIZED`, 403 `FORBIDDEN`, 404 `EVENT_NOT_FOUND`, 409 `EVENT_HAS_BOOKINGS` |
 | 8 | POST | `/api/events/:id/book` | user | `{ tickets }` | 201 `Booking` | 400 `INVALID_TICKET_COUNT`, 401 `UNAUTHORIZED`, 404 `EVENT_NOT_FOUND`, 409 `EVENT_ALREADY_STARTED`, 409 `NOT_ENOUGH_SEATS` |
 | 9 | POST | `/api/events/:id/add-seats` | admin | `{ seats }` | 200 `Event` | 400 `INVALID_SEAT_COUNT`, 401 `UNAUTHORIZED`, 403 `FORBIDDEN`, 404 `EVENT_NOT_FOUND`, 409 `EVENT_ALREADY_STARTED` |
-| 10 | GET | `/api/bookings/me` | user | none | 200 `Booking[]`, the caller's own bookings, newest `bookedAt` first; `[]` when there are none | 401 `UNAUTHORIZED` |
+| 10 | GET | `/api/bookings/me` | user | none | 200 `Booking[]`, the caller's own bookings, newest `bookedAt` first, then `id` descending (A-29); `[]` when there are none | 401 `UNAUTHORIZED` |
 | 11 | POST | `/api/bookings/:id/cancel` | user (owner only) | none | 200 `Booking` with `status: "cancelled"` | 401 `UNAUTHORIZED`, 404 `BOOKING_NOT_FOUND`, 409 `ALREADY_CANCELLED`, 409 `EVENT_ALREADY_STARTED` |
 
 `/api/events/search` is registered before `/api/events/:id`, so `search` is never read as an id.
@@ -70,7 +70,7 @@ The brief defines 11 endpoints. `GET /api/health` is added for deployment health
 | search | `minPrice`, `maxPrice` | digits only (`"1e3"`, `"1.5"`, `"-1"`, `" 5"` are rejected), and the value must be a safe integer (`Number.isSafeInteger`); integer paise, inclusive bounds on `priceInPaise`; `minPrice` must not exceed `maxPrice` (`details.minPrice`) |
 | search | any parameter | An empty value (`?category=`, as HTML forms send) counts as absent. A parameter given twice (`?name=a&name=b`) returns 400 with `details.<param>: "must be given at most once"`. Unknown parameters are ignored. |
 | book | `tickets` | JSON integer, at least 1. `"2"`, `2.5`, `0`, `-1`, `null` or a missing key give 400 `INVALID_TICKET_COUNT`. |
-| add-seats | `seats` | JSON integer, at least 1. Anything else gives 400 `INVALID_SEAT_COUNT`. |
+| add-seats | `seats` | JSON integer, at least 1 and at most 10 000 per request. Anything else gives 400 `INVALID_SEAT_COUNT`, with `details.seats: "must be an integer of at least 1"`, or `"must be at most 10000"` above the cap. |
 
 Unknown body fields are dropped silently. The only exception is `seatsAvailable` in a PUT body, which is rejected (D11).
 
@@ -181,7 +181,7 @@ interface Booking {
 | A-9 | When `startsAt <= now`, book, cancel and add-seats return 409 `EVENT_ALREADY_STARTED`. | The brief forbids booking and cancelling after the start. Seats added to a started event would be useless. |
 | A-10 | Cancelling another user's booking returns 404 `BOOKING_NOT_FOUND` (D10). | This still enforces "only the user who made it" without revealing that the id exists. |
 | A-11 | A second cancel returns 409 `ALREADY_CANCELLED`. | The brief says a booking can't be cancelled twice. The conditional update matches nothing the second time. |
-| A-12 | `seats` for add-seats must be a JSON integer of at least 1; anything else returns 400 `INVALID_SEAT_COUNT`. | Adding zero or negative seats is meaningless, and removing seats is not a feature. |
+| A-12 | `seats` for add-seats must be a JSON integer from 1 to 10 000; anything else returns 400 `INVALID_SEAT_COUNT`. | Adding zero or negative seats is meaningless, and removing seats is not a feature. The cap keeps `seatsAvailable` far from the largest safe integer: the database applies `$inc` without running the model's integer check, so an absurd value could otherwise lose precision. |
 | A-13 | DELETE of an event with confirmed bookings returns 409 `EVENT_HAS_BOOKINGS`. With only cancelled bookings it is allowed (204), and those bookings then show `event: null` (D10). | Confirmed ticket holders must not lose their event without warning. Cancelled bookings keep their own history. |
 | A-14 | Search combines all filters with AND. `name` and `venue` are case-insensitive partial matches with regex metacharacters escaped. `category` is an exact match. `from`/`to` are inclusive on `startsAt`, and `minPrice`/`maxPrice` (paise) are inclusive on `priceInPaise`. Results are upcoming only and sorted by `startsAt`. `from > to` or `minPrice > maxPrice` returns 400 `VALIDATION_ERROR`. | This is the behaviour users expect from a filter form. Escaping stops input like `C++ (live)` from breaking or abusing the regex. |
 | A-15 | A `from`/`to` range that reaches into the past is allowed, but results are still upcoming only. | The listing never shows events that can't be booked. |
@@ -198,6 +198,7 @@ interface Booking {
 | A-26 | A register password longer than 72 bytes in UTF-8 returns 400 `VALIDATION_ERROR` with `details.password`. | bcrypt uses only the first 72 bytes. Without the cap, two long passwords sharing those bytes would both log in. |
 | A-27 | Tokens are verified without a database lookup. A role change or a deleted account takes effect when the current token expires (at most 1 hour). | Roles change only through the seed script, so one lookup per request would buy little. The 1-hour lifetime bounds the delay. |
 | A-28 | Event lists (`GET /api/events` and search) are sorted by `startsAt` ascending, and events with the same `startsAt` by `id` ascending. | Without a tiebreak, MongoDB may return events that start at the same time in any order, so the list could change between requests and tests could not pin it. |
+| A-29 | `GET /api/bookings/me` is sorted by `bookedAt` descending, and bookings with the same `bookedAt` by `id` descending. | The same reason as A-28: without a tiebreak, bookings made at the same instant could come back in any order. |
 
 ## 7. Errors
 
@@ -221,7 +222,7 @@ never a stack trace.
 |---|---|---|
 | `VALIDATION_ERROR` | 400 | The body or query fails validation (including invalid JSON, a past `startsAt`, `seatsAvailable` in PUT, `from > to`, `minPrice > maxPrice`) |
 | `INVALID_TICKET_COUNT` | 400 | `tickets` is not a JSON integer of at least 1 |
-| `INVALID_SEAT_COUNT` | 400 | `seats` is not a JSON integer of at least 1 |
+| `INVALID_SEAT_COUNT` | 400 | `seats` is not a JSON integer from 1 to 10 000 |
 | `UNAUTHORIZED` | 401 | A token is missing, malformed, badly signed or expired |
 | `INVALID_CREDENTIALS` | 401 | Login with an unknown email or a wrong password (same message for both) |
 | `FORBIDDEN` | 403 | A `user` calls an admin-only endpoint |
