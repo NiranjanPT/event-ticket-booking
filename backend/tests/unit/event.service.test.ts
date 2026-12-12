@@ -78,16 +78,19 @@ describe('EventService.create with a startsAt that is not in the future', () => 
     ['exactly now', NOW],
     ['1 ms before now', '2026-12-01T09:59:59.999Z'],
     ['a day before now', '2026-11-30T10:00:00.000Z'],
-  ])('rejects %s with a VALIDATION_ERROR on startsAt and stores nothing', async (_case, startsAt) => {
-    const creating = service.create({ ...rockNight, startsAt: new Date(startsAt) });
+  ])(
+    'rejects %s with a VALIDATION_ERROR on startsAt and stores nothing',
+    async (_case, startsAt) => {
+      const creating = service.create({ ...rockNight, startsAt: new Date(startsAt) });
 
-    await expect(creating).rejects.toThrow(ValidationError);
-    await expect(creating).rejects.toMatchObject({
-      code: 'VALIDATION_ERROR',
-      details: { startsAt: 'must be in the future' },
-    });
-    expect(events.saved).toEqual([]);
-  });
+      await expect(creating).rejects.toThrow(ValidationError);
+      await expect(creating).rejects.toMatchObject({
+        code: 'VALIDATION_ERROR',
+        details: { startsAt: 'must be in the future' },
+      });
+      expect(events.saved).toEqual([]);
+    },
+  );
 
   it('accepts an event starting 1 ms after now', async () => {
     await service.create({ ...rockNight, startsAt: new Date('2026-12-01T10:00:00.001Z') });
@@ -101,7 +104,11 @@ describe('EventService.listUpcoming', () => {
     const events = new InMemoryEventRepository();
     const service = new EventService({ events, clock: new FakeClock(NOW) });
     const upcoming = await events.create(rockNight);
-    await events.create({ ...rockNight, code: 'OLD1', startsAt: new Date('2026-11-01T10:00:00.000Z') });
+    await events.create({
+      ...rockNight,
+      code: 'OLD1',
+      startsAt: new Date('2026-11-01T10:00:00.000Z'),
+    });
 
     const listed = await service.listUpcoming();
 

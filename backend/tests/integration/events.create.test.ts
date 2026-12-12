@@ -137,7 +137,11 @@ describe('POST /api/events with an invalid body', () => {
     ],
     ['a negative price', { ...rockNight, priceInPaise: -1 }, { priceInPaise: INTEGER_RULE }],
     ['a decimal price', { ...rockNight, priceInPaise: 10.5 }, { priceInPaise: INTEGER_RULE }],
-    ['a price sent as a string', { ...rockNight, priceInPaise: '100' }, { priceInPaise: INTEGER_RULE }],
+    [
+      'a price sent as a string',
+      { ...rockNight, priceInPaise: '100' },
+      { priceInPaise: INTEGER_RULE },
+    ],
     ['negative seats', { ...rockNight, seatsAvailable: -1 }, { seatsAvailable: INTEGER_RULE }],
     ['decimal seats', { ...rockNight, seatsAvailable: 2.5 }, { seatsAvailable: INTEGER_RULE }],
     ['an invalid date', { ...rockNight, startsAt: 'not-a-date' }, { startsAt: DATE_RULE }],
