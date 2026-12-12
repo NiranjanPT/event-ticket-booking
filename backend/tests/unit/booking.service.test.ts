@@ -293,4 +293,35 @@ describe('BookingService.cancel', () => {
 
     await expect(cancelling).rejects.toMatchObject({ code: 'BOOKING_NOT_FOUND' });
   });
+
+  // BR-5: no cancelling once the event has started; starting exactly now counts as started.
+  it.each([
+    ['exactly at its start', '2026-12-24T14:30:00.000Z'],
+    ['1 ms after its start', '2026-12-24T14:30:00.001Z'],
+  ])('throws EVENT_ALREADY_STARTED when cancelling %s and keeps the seats', async (_case, now) => {
+    const event = await givenEvent({ seatsAvailable: 5 });
+    const booked = await service.book({ userId: 'user-1', eventId: event.id, tickets: 2 });
+    clock.set(now);
+
+    const cancelling = service.cancel({ userId: 'user-1', bookingId: booked.id });
+
+    await expect(cancelling).rejects.toThrow(ConflictError);
+    await expect(cancelling).rejects.toMatchObject({
+      code: 'EVENT_ALREADY_STARTED',
+      message: 'Event has already started',
+    });
+    expect(seatsOf(event)).toBe(3);
+  });
+
+  // A-23: "already cancelled" comes before "started".
+  it('throws ALREADY_CANCELLED for a cancelled booking whose event has started', async () => {
+    const event = await givenEvent();
+    const booked = await service.book({ userId: 'user-1', eventId: event.id, tickets: 2 });
+    await service.cancel({ userId: 'user-1', bookingId: booked.id });
+    clock.set('2026-12-24T14:30:00.000Z');
+
+    const again = service.cancel({ userId: 'user-1', bookingId: booked.id });
+
+    await expect(again).rejects.toMatchObject({ code: 'ALREADY_CANCELLED' });
+  });
 });
