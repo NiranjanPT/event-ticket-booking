@@ -143,3 +143,58 @@ describe('GET /api/events/search by category', () => {
     });
   });
 });
+
+describe('GET /api/events/search by start date', () => {
+  const DATE_RULE = 'must be an ISO-8601 date-time';
+
+  beforeEach(async () => {
+    await createEvent({ name: 'Past', startsAt: new Date('2026-11-20T10:00:00.000Z') });
+    await createEvent({ name: 'Dec 5', startsAt: new Date('2026-12-05T10:00:00.000Z') });
+    await createEvent({ name: 'Dec 10', startsAt: new Date('2026-12-10T10:00:00.000Z') });
+    await createEvent({ name: 'Dec 15', startsAt: new Date('2026-12-15T10:00:00.000Z') });
+  });
+
+  // Both bounds are inclusive on startsAt (A-14).
+  it.each<[string, Record<string, string>, string[]]>([
+    ['from exactly at a start', { from: '2026-12-10T10:00:00.000Z' }, ['Dec 10', 'Dec 15']],
+    ['from 1 ms after a start', { from: '2026-12-10T10:00:00.001Z' }, ['Dec 15']],
+    ['to exactly at a start', { to: '2026-12-10T10:00:00.000Z' }, ['Dec 5', 'Dec 10']],
+    ['to 1 ms before a start', { to: '2026-12-10T09:59:59.999Z' }, ['Dec 5']],
+    [
+      'from equal to to',
+      { from: '2026-12-10T10:00:00.000Z', to: '2026-12-10T10:00:00.000Z' },
+      ['Dec 10'],
+    ],
+    ['from with a time-zone offset', { from: '2026-12-10T15:30:00+05:30' }, ['Dec 10', 'Dec 15']],
+    // A range reaching into the past still returns upcoming events only (A-15).
+    [
+      'a range that starts in the past',
+      { from: '2026-11-01T00:00:00.000Z', to: '2026-12-06T00:00:00.000Z' },
+      ['Dec 5'],
+    ],
+  ])('filters with %s', async (_case, params, expected) => {
+    const response = await search(params);
+
+    expect(response.status).toBe(200);
+    expect(namesOf(response)).toEqual(expected);
+  });
+
+  it.each<[string, Record<string, string>, Record<string, string>]>([
+    ['an invalid from', { from: 'tomorrow' }, { from: DATE_RULE }],
+    ['a to without a time', { to: '2026-12-24' }, { to: DATE_RULE }],
+    [
+      'from after to',
+      { from: '2026-12-10T10:00:00.001Z', to: '2026-12-10T10:00:00.000Z' },
+      { from: 'must not be after to' },
+    ],
+  ])('returns 400 VALIDATION_ERROR for %s', async (_case, params, details) => {
+    const response = await search(params);
+
+    expect(response.status).toBe(400);
+    expect(response.body.error).toEqual({
+      code: 'VALIDATION_ERROR',
+      message: 'Request validation failed',
+      details,
+    });
+  });
+});
