@@ -198,3 +198,83 @@ describe('GET /api/events/search by start date', () => {
     });
   });
 });
+
+describe('GET /api/events/search by price', () => {
+  const INTEGER_RULE = 'must be an integer of at least 0';
+  const SAFE_RULE = `must be at most ${Number.MAX_SAFE_INTEGER}`;
+
+  beforeEach(async () => {
+    await createEvent({ name: 'Free', priceInPaise: 0 });
+    await createEvent({ name: 'Mid', priceInPaise: 49900 });
+    await createEvent({ name: 'Exact', priceInPaise: 100000 });
+    await createEvent({ name: 'High', priceInPaise: 149900 });
+  });
+
+  // Both bounds are inclusive on priceInPaise (A-14).
+  it.each<[string, Record<string, string>, string[]]>([
+    ['minPrice exactly at a price', { minPrice: '49900' }, ['Mid', 'Exact', 'High']],
+    ['minPrice 1 paisa above a price', { minPrice: '49901' }, ['Exact', 'High']],
+    ['maxPrice exactly at a price', { maxPrice: '100000' }, ['Free', 'Mid', 'Exact']],
+    ['maxPrice 1 paisa below a price', { maxPrice: '99999' }, ['Free', 'Mid']],
+    ['minPrice equal to maxPrice', { minPrice: '100000', maxPrice: '100000' }, ['Exact']],
+    ['minPrice 0', { minPrice: '0' }, ['Free', 'Mid', 'Exact', 'High']],
+  ])('filters with %s', async (_case, params, expected) => {
+    const response = await search(params);
+
+    expect(response.status).toBe(200);
+    expect(namesOf(response)).toEqual(expected);
+  });
+
+  // Digits only: anything Number() would bend into an integer is rejected (SPEC 3.1).
+  it.each<[string, Record<string, string>, Record<string, string>]>([
+    ['a word', { minPrice: 'abc' }, { minPrice: INTEGER_RULE }],
+    ['a negative number', { minPrice: '-1' }, { minPrice: INTEGER_RULE }],
+    ['a decimal', { maxPrice: '1.5' }, { maxPrice: INTEGER_RULE }],
+    ['exponent notation', { maxPrice: '1e3' }, { maxPrice: INTEGER_RULE }],
+    ['a leading space', { minPrice: ' 5' }, { minPrice: INTEGER_RULE }],
+    ['an unsafe integer minPrice', { minPrice: '99999999999999999999' }, { minPrice: SAFE_RULE }],
+    ['an unsafe integer maxPrice', { maxPrice: '99999999999999999999' }, { maxPrice: SAFE_RULE }],
+    [
+      'minPrice above maxPrice',
+      { minPrice: '100001', maxPrice: '100000' },
+      { minPrice: 'must not be more than maxPrice' },
+    ],
+  ])('returns 400 VALIDATION_ERROR for %s', async (_case, params, details) => {
+    const response = await search(params);
+
+    expect(response.status).toBe(400);
+    expect(response.body.error).toEqual({
+      code: 'VALIDATION_ERROR',
+      message: 'Request validation failed',
+      details,
+    });
+  });
+});
+
+describe('GET /api/events/search with several filters', () => {
+  // Each event except the first fails exactly one filter, so only AND returns just the first (A-14).
+  it('returns only the events that match every filter', async () => {
+    const match = { name: 'Rock Match', category: 'concert', priceInPaise: 49900 } as const;
+    await createEvent(match);
+    await createEvent({ ...match, name: 'Jazz Night' });
+    await createEvent({ ...match, name: 'Rock Derby', category: 'sports' });
+    await createEvent({
+      ...match,
+      name: 'Rock Too Late',
+      startsAt: new Date('2026-12-20T10:00:00.000Z'),
+    });
+    await createEvent({ ...match, name: 'Rock Too Dear', priceInPaise: 200000 });
+
+    const response = await search({
+      name: 'rock',
+      category: 'concert',
+      from: '2026-12-02T00:00:00.000Z',
+      to: '2026-12-10T00:00:00.000Z',
+      minPrice: '10000',
+      maxPrice: '100000',
+    });
+
+    expect(response.status).toBe(200);
+    expect(namesOf(response)).toEqual(['Rock Match']);
+  });
+});
