@@ -11,6 +11,11 @@ import {
 
 const NOW = '2026-12-01T10:00:00.000Z';
 
+// Every test builds the service here, so a new dependency changes one place.
+function serviceWith(events: InMemoryEventRepository): EventService {
+  return new EventService({ events, clock: new FakeClock(NOW) });
+}
+
 const rockNight: NewEvent = {
   code: 'ROCK24',
   name: 'Rock Night',
@@ -27,7 +32,7 @@ describe('EventService.create', () => {
 
   beforeEach(() => {
     events = new InMemoryEventRepository();
-    service = new EventService({ events, clock: new FakeClock(NOW) });
+    service = serviceWith(events);
   });
 
   it('stores the new event through the repository', async () => {
@@ -51,7 +56,7 @@ describe('EventService.create with a startsAt that is not in the future', () => 
 
   beforeEach(() => {
     events = new InMemoryEventRepository();
-    service = new EventService({ events, clock: new FakeClock(NOW) });
+    service = serviceWith(events);
   });
 
   // An event starting exactly now has already started (SPEC section 1), so it is rejected too.
@@ -83,7 +88,7 @@ describe('EventService.create with a startsAt that is not in the future', () => 
 describe('EventService.listUpcoming', () => {
   it("asks the repository for the events after the clock's now and returns them", async () => {
     const events = new InMemoryEventRepository();
-    const service = new EventService({ events, clock: new FakeClock(NOW) });
+    const service = serviceWith(events);
     const upcoming = await events.create(rockNight);
     await events.create({
       ...rockNight,
@@ -104,7 +109,7 @@ describe('EventService.update', () => {
 
   beforeEach(() => {
     events = new InMemoryEventRepository();
-    service = new EventService({ events, clock: new FakeClock(NOW) });
+    service = serviceWith(events);
   });
 
   it('passes the id and the changes to the repository and returns the updated event', async () => {
@@ -140,7 +145,7 @@ describe('EventService.update with a new startsAt', () => {
 
   beforeEach(() => {
     events = new InMemoryEventRepository();
-    service = new EventService({ events, clock: new FakeClock(NOW) });
+    service = serviceWith(events);
   });
 
   // An event can't be moved to a start that has already passed (A-3).
@@ -182,7 +187,7 @@ describe('EventService.addSeats', () => {
 
   beforeEach(() => {
     events = new InMemoryEventRepository();
-    service = new EventService({ events, clock: new FakeClock(NOW) });
+    service = serviceWith(events);
   });
 
   it("adds the seats to the event at the clock's now and returns the updated event", async () => {
@@ -262,7 +267,7 @@ describe('EventService.addSeats', () => {
 describe('EventService.search', () => {
   it("asks the repository for the upcoming events after the clock's now with the filters", async () => {
     const events = new InMemoryEventRepository();
-    const service = new EventService({ events, clock: new FakeClock(NOW) });
+    const service = serviceWith(events);
     const upcoming = await events.create(rockNight);
     const filters = { name: 'rock', category: 'concert' as const, minPrice: 0, maxPrice: 200000 };
 
