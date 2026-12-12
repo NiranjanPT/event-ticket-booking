@@ -49,7 +49,9 @@ export class MongoBookingRepository implements BookingRepository {
     const docs = await BookingModel.find({ user: userId })
       // _id breaks ties, so bookings made at the same instant always come back in one order (A-29).
       .sort({ bookedAt: -1, _id: -1 })
-      .populate<{ event: HydratedDocument<EventFields> }>('event');
-    return docs.map((doc) => toBooking(doc, toEventSummary(toEvent(doc.event))));
+      // Mongoose sets event to null when the referenced event no longer exists.
+      .populate<{ event: HydratedDocument<EventFields> | null }>('event');
+    // A booking outlives a deleted event and then shows event: null (D10).
+    return docs.map((doc) => toBooking(doc, doc.event && toEventSummary(toEvent(doc.event))));
   }
 }
