@@ -63,11 +63,12 @@ The brief defines 11 endpoints. `GET /api/health` is added for deployment health
 | create event | `startsAt` | valid ISO-8601 date-time, strictly in the future |
 | create event | `priceInPaise` | JSON integer, at least 0 |
 | create event | `seatsAvailable` | JSON integer, at least 0 |
-| update event | any field above except `seatsAvailable` | same rules as create. The body must not be empty. A `seatsAvailable` key is rejected with 400 `VALIDATION_ERROR`. |
-| search | `name`, `venue` | string; case-insensitive partial match, with regex metacharacters escaped |
+| update event | any field above except `seatsAvailable` | same rules as create. The body must contain at least one of these fields, otherwise `details.body: "must include at least one field to update"` (a body with only unknown keys counts as empty). A `seatsAvailable` key is rejected with 400 `VALIDATION_ERROR` and `details.seatsAvailable: "cannot be changed here; use add-seats"`. |
+| search | `name`, `venue` | string, trimmed, at most 100 characters; case-insensitive partial match, with regex metacharacters escaped. A blank term counts as absent. |
 | search | `category` | one of the four categories, exact match |
-| search | `from`, `to` | ISO-8601 date-time, inclusive bounds on `startsAt`; `from` must not be after `to` |
-| search | `minPrice`, `maxPrice` | integer paise, at least 0, inclusive bounds on `priceInPaise`; `minPrice` must not exceed `maxPrice` |
+| search | `from`, `to` | ISO-8601 date-time, inclusive bounds on `startsAt`; `from` must not be after `to` (`details.from`). A `+` in an offset must be sent URL-encoded as `%2B`, because a raw `+` in a query string means a space. |
+| search | `minPrice`, `maxPrice` | digits only (`"1e3"`, `"1.5"`, `"-1"`, `" 5"` are rejected), and the value must be a safe integer (`Number.isSafeInteger`); integer paise, inclusive bounds on `priceInPaise`; `minPrice` must not exceed `maxPrice` (`details.minPrice`) |
+| search | any parameter | An empty value (`?category=`, as HTML forms send) counts as absent. A parameter given twice (`?name=a&name=b`) returns 400 with `details.<param>: "must be given at most once"`. Unknown parameters are ignored. |
 | book | `tickets` | JSON integer, at least 1. `"2"`, `2.5`, `0`, `-1`, `null` or a missing key give 400 `INVALID_TICKET_COUNT`. |
 | add-seats | `seats` | JSON integer, at least 1. Anything else gives 400 `INVALID_SEAT_COUNT`. |
 
