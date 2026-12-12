@@ -96,6 +96,8 @@ export async function createEvent(options: CreateEventOptions = {}): Promise<Eve
 }
 
 export interface CreateBookingOptions {
+  // A fixed ObjectId (24 hex characters), for tests that depend on the id order.
+  id?: string;
   userId?: string;
   eventId?: string;
   tickets?: number;
@@ -106,7 +108,7 @@ export interface CreateBookingOptions {
   cancelledAt?: Date | null;
 }
 
-export interface TestBooking extends Required<CreateBookingOptions> {
+export interface TestBooking extends Required<Omit<CreateBookingOptions, 'id'>> {
   id: string;
 }
 
@@ -126,6 +128,7 @@ export async function createBooking(options: CreateBookingOptions = {}): Promise
   } = options;
 
   const doc = await BookingModel.create({
+    ...(options.id === undefined ? {} : { _id: options.id }),
     user: userId,
     event: eventId,
     tickets,

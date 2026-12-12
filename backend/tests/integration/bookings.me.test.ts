@@ -106,6 +106,32 @@ describe('GET /api/bookings/me', () => {
     ]);
   });
 
+  // A-29: bookings made at the same instant come back by id, newest id first. The lower id is
+  // inserted first, so insertion order alone would give the opposite order.
+  it('orders bookings with the same bookedAt by id, descending', async () => {
+    const event = await createEvent();
+    const bookedAt = new Date('2026-11-20T10:00:00.000Z');
+    const lower = await createBooking({
+      id: '000000000000000000000001',
+      userId: caller.id,
+      eventId: event.id,
+      bookedAt,
+    });
+    const higher = await createBooking({
+      id: '000000000000000000000002',
+      userId: caller.id,
+      eventId: event.id,
+      bookedAt,
+    });
+
+    const response = await myBookings(token);
+
+    expect(response.body.map((booking: { id: string }) => booking.id)).toEqual([
+      higher.id,
+      lower.id,
+    ]);
+  });
+
   // A-6: the booking keeps the price it was made at, even after the event's price changes.
   it('shows the price at booking time after the event price changes', async () => {
     const admin = await createUser({ role: 'admin' });
