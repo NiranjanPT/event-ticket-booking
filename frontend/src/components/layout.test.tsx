@@ -48,6 +48,27 @@ describe('Layout navbar', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Log in' })).toBeInTheDocument()
   })
 
+  it('shows the Eventify brand, linking to the events page', () => {
+    renderApp({ route: '/bookings', session: aSession() })
+
+    expect(screen.getByRole('link', { name: 'Eventify' })).toHaveAttribute('href', '/')
+  })
+
+  it('has a Menu button for small screens that opens and closes the links, and closes after navigating', async () => {
+    renderApp({ session: aSession() })
+    const menu = screen.getByRole('button', { name: 'Menu' })
+    const links = document.getElementById(menu.getAttribute('aria-controls') ?? '')
+
+    expect(menu).toHaveAttribute('aria-expanded', 'false')
+    expect(links).toContainElement(screen.getByRole('link', { name: 'My Bookings' }))
+
+    await userEvent.click(menu)
+    expect(menu).toHaveAttribute('aria-expanded', 'true')
+
+    await userEvent.click(screen.getByRole('link', { name: 'My Bookings' }))
+    expect(menu).toHaveAttribute('aria-expanded', 'false')
+  })
+
   it('is not shown on the login page', () => {
     renderApp({ route: '/login' })
 
