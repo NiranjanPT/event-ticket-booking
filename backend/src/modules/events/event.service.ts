@@ -1,7 +1,8 @@
 import type { Clock } from '../../shared/clock';
 import type { UnitOfWork } from '../../shared/unit-of-work';
 import type { ConfirmedBookingCheck } from './confirmed-booking-check';
-import { type AppError, ConflictError, NotFoundError, ValidationError } from '../../shared/errors';
+import { eventAlreadyStarted, eventNotFound } from './event-errors';
+import { type AppError, ConflictError, ValidationError } from '../../shared/errors';
 import type {
   Event,
   EventChanges,
@@ -62,7 +63,7 @@ export class EventService {
     }
     const updated = await this.deps.events.update(id, changes);
     if (!updated) {
-      throw new NotFoundError('EVENT_NOT_FOUND', 'Event not found');
+      throw eventNotFound();
     }
     return updated;
   }
@@ -90,7 +91,7 @@ export class EventService {
       }
       const deleted = await this.deps.events.delete(id, tx);
       if (!deleted) {
-        throw new NotFoundError('EVENT_NOT_FOUND', 'Event not found');
+        throw eventNotFound();
       }
     });
   }
@@ -100,11 +101,11 @@ export class EventService {
   private async addSeatsRefusalFor(id: string): Promise<AppError> {
     const event = await this.deps.events.findById(id);
     if (!event) {
-      return new NotFoundError('EVENT_NOT_FOUND', 'Event not found');
+      return eventNotFound();
     }
     // Seats added to a started event could never be sold (A-9). The event exists, so the
     // update failed on startsAt <= now.
-    return new ConflictError('EVENT_ALREADY_STARTED', 'Event has already started');
+    return eventAlreadyStarted();
   }
 
   // An event that has already started could never be booked (A-3). Starting exactly now counts

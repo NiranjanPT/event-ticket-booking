@@ -1,5 +1,6 @@
 import type { Clock } from '../../shared/clock';
 import { type AppError, ConflictError, NotFoundError, ValidationError } from '../../shared/errors';
+import { eventAlreadyStarted, eventNotFound } from '../events/event-errors';
 import type { EventRepository } from '../events/event.repository';
 import type { Booking, BookingRepository } from './booking.repository';
 import { toEventSummary } from './event-summary';
@@ -82,7 +83,7 @@ export class BookingService {
       // bookings is refused (A-13). A null update therefore means the event has started.
       const event = await this.deps.events.addSeats(record.eventId, record.tickets, now, tx);
       if (!event) {
-        throw new ConflictError('EVENT_ALREADY_STARTED', 'Event has already started');
+        throw eventAlreadyStarted();
       }
       const { eventId: _eventId, ...booking } = record;
       return { ...booking, event: toEventSummary(event) };
@@ -111,11 +112,11 @@ export class BookingService {
   private async refusalFor(eventId: string, now: Date): Promise<AppError> {
     const event = await this.deps.events.findById(eventId);
     if (!event) {
-      return new NotFoundError('EVENT_NOT_FOUND', 'Event not found');
+      return eventNotFound();
     }
     // BR-3. Starting exactly now counts as started (SPEC section 1), hence <=.
     if (event.startsAt.getTime() <= now.getTime()) {
-      return new ConflictError('EVENT_ALREADY_STARTED', 'Event has already started');
+      return eventAlreadyStarted();
     }
     return new ConflictError('NOT_ENOUGH_SEATS', 'Not enough seats available');
   }
