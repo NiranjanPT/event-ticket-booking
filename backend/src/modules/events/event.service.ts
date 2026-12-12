@@ -1,9 +1,15 @@
 import type { Clock } from '../../shared/clock';
+import { type AppError, ConflictError, ValidationError } from '../../shared/errors';
 import type { UnitOfWork } from '../../shared/unit-of-work';
 import { REQUEST_VALIDATION_FAILED } from '../../shared/validation';
 import type { ConfirmedBookingCheck } from './confirmed-booking-check';
 import { eventAlreadyStarted, eventNotFound } from './event-errors';
-import { type AppError, ConflictError, ValidationError } from '../../shared/errors';
+import {
+  INVALID_SEAT_COUNT,
+  MAX_SEATS_PER_REQUEST,
+  SEATS_CAP_RULE,
+  SEATS_RULE,
+} from './event-rules';
 import type {
   Event,
   EventChanges,
@@ -11,12 +17,6 @@ import type {
   EventRepository,
   NewEvent,
 } from './event.repository';
-import {
-  INVALID_SEAT_COUNT,
-  MAX_SEATS_PER_REQUEST,
-  SEATS_CAP_RULE,
-  SEATS_RULE,
-} from './event-rules';
 
 export interface EventServiceDeps {
   events: EventRepository;

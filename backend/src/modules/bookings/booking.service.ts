@@ -1,11 +1,11 @@
 import type { Clock } from '../../shared/clock';
 import { type AppError, ConflictError, NotFoundError, ValidationError } from '../../shared/errors';
+import type { UnitOfWork } from '../../shared/unit-of-work';
 import { eventAlreadyStarted, eventNotFound } from '../events/event-errors';
 import type { EventRepository } from '../events/event.repository';
+import { INVALID_TICKET_COUNT, TICKETS_RULE } from './booking-rules';
 import type { Booking, BookingRepository } from './booking.repository';
 import { toEventSummary } from './event-summary';
-import type { UnitOfWork } from '../../shared/unit-of-work';
-import { INVALID_TICKET_COUNT, TICKETS_RULE } from './booking-rules';
 
 export interface BookingServiceDeps {
   events: EventRepository;
@@ -50,7 +50,7 @@ export class BookingService {
       const event = await this.deps.events.reserveSeats(eventId, tickets, now, tx);
       if (!event) {
         // Throwing aborts the transaction, which has written nothing.
-        throw await this.refusalFor(eventId, now);
+        throw await this.bookingRefusalFor(eventId, now);
       }
       return this.deps.bookings.create(
         {
@@ -90,6 +90,25 @@ export class BookingService {
     });
   }
 
+  // The caller's own bookings only: the user id comes from the token, never from the request.
+  listMine(userId: string): Promise<Booking[]> {
+    return this.deps.bookings.findByUser(userId);
+  }
+
+  // The update matched nothing, so nothing was written. One read picks the error, in the order of
+  // A-23. It only explains the refusal; no write ever depends on it.
+  private async bookingRefusalFor(eventId: string, now: Date): Promise<AppError> {
+    const event = await this.deps.events.findById(eventId);
+    if (!event) {
+      return eventNotFound();
+    }
+    // BR-3. Starting exactly now counts as started (SPEC section 1), hence <=.
+    if (event.startsAt.getTime() <= now.getTime()) {
+      return eventAlreadyStarted();
+    }
+    return new ConflictError('NOT_ENOUGH_SEATS', 'Not enough seats available');
+  }
+
   // The update matched nothing, so nothing was written. One read picks the error, in the order of
   // A-23. It only explains the refusal; no write ever depends on it.
   private async cancelRefusalFor(bookingId: string, userId: string): Promise<AppError> {
@@ -100,24 +119,5 @@ export class BookingService {
     }
     // The caller owns it, so the update failed because it is no longer confirmed (A-11).
     return new ConflictError('ALREADY_CANCELLED', 'Booking is already cancelled');
-  }
-
-  // The caller's own bookings only: the user id comes from the token, never from the request.
-  listMine(userId: string): Promise<Booking[]> {
-    return this.deps.bookings.findByUser(userId);
-  }
-
-  // The update matched nothing, so nothing was written. One read picks the error, in the order of
-  // A-23. It only explains the refusal; no write ever depends on it.
-  private async refusalFor(eventId: string, now: Date): Promise<AppError> {
-    const event = await this.deps.events.findById(eventId);
-    if (!event) {
-      return eventNotFound();
-    }
-    // BR-3. Starting exactly now counts as started (SPEC section 1), hence <=.
-    if (event.startsAt.getTime() <= now.getTime()) {
-      return eventAlreadyStarted();
-    }
-    return new ConflictError('NOT_ENOUGH_SEATS', 'Not enough seats available');
   }
 }
