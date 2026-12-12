@@ -1,4 +1,5 @@
 import type { Express } from 'express';
+import mongoose from 'mongoose';
 import request from 'supertest';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { Event } from '../../src/modules/events/event.repository';
@@ -129,6 +130,35 @@ describe('GET /api/bookings/me', () => {
     expect(response.body.map((booking: { id: string }) => booking.id)).toEqual([
       higher.id,
       lower.id,
+    ]);
+  });
+
+  // D10: the booking outlives its event and then shows event: null; the others are unaffected.
+  it('shows event: null for a booking whose event was deleted', async () => {
+    const kept = await createEvent();
+    const deleted = await createEvent();
+    const keptBooking = await createBooking({
+      userId: caller.id,
+      eventId: kept.id,
+      bookedAt: new Date('2026-11-20T10:00:00.000Z'),
+    });
+    const orphan = await createBooking({
+      userId: caller.id,
+      eventId: deleted.id,
+      status: 'cancelled',
+      bookedAt: new Date('2026-11-10T10:00:00.000Z'),
+      cancelledAt: new Date('2026-11-11T10:00:00.000Z'),
+    });
+    await mongoose.connection
+      .collection('events')
+      .deleteOne({ _id: new mongoose.Types.ObjectId(deleted.id) });
+
+    const response = await myBookings(token);
+
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual([
+      expectedBooking(keptBooking, kept),
+      { ...expectedBooking(orphan, deleted), event: null },
     ]);
   });
 
