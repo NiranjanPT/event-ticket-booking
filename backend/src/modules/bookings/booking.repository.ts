@@ -1,3 +1,5 @@
+import type { Transaction } from '../../shared/unit-of-work';
+
 export type BookingStatus = 'confirmed' | 'cancelled';
 
 // What a booking shows of its event (SPEC 3.2).
@@ -35,5 +37,5 @@ export interface NewBooking {
 
 // The service depends on this interface only; the Mongoose implementation is wired in container.ts (D4).
 export interface BookingRepository {
-  create(booking: NewBooking): Promise<Booking>;
+  create(booking: NewBooking, tx?: Transaction): Promise<Booking>;
 }

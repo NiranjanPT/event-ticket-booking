@@ -2,6 +2,8 @@ import { type HydratedDocument, isObjectIdOrHexString, type QueryFilter } from '
 import { escapeRegex } from '../../shared/escape-regex';
 import { ConflictError } from '../../shared/errors';
 import { isDuplicateKeyError } from '../../shared/mongo-errors';
+import { sessionOf } from '../../shared/mongo-unit-of-work';
+import type { Transaction } from '../../shared/unit-of-work';
 import { type EventFields, EventModel } from './event.model';
 import type {
   Event,
@@ -96,14 +98,19 @@ export class MongoEventRepository implements EventRepository {
     return doc ? toEvent(doc) : null;
   }
 
-  async reserveSeats(id: string, tickets: number, now: Date): Promise<Event | null> {
+  async reserveSeats(
+    id: string,
+    tickets: number,
+    now: Date,
+    tx?: Transaction,
+  ): Promise<Event | null> {
     if (!isObjectIdOrHexString(id)) return null;
     // The conditions and the decrement are one operation on one document, so MongoDB applies
     // concurrent bookings one after another: once the seats run out, the filter matches nothing.
     const doc = await EventModel.findOneAndUpdate(
       { _id: id, seatsAvailable: { $gte: tickets }, startsAt: { $gt: now } },
       { $inc: { seatsAvailable: -tickets } },
-      { returnDocument: 'after' },
+      { returnDocument: 'after', session: sessionOf(tx) },
     );
     return doc ? toEvent(doc) : null;
   }

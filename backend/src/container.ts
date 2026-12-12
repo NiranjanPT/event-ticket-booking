@@ -13,6 +13,7 @@ import { EventController } from './modules/events/event.controller';
 import { EventService } from './modules/events/event.service';
 import { MongoEventRepository } from './modules/events/mongo-event.repository';
 import type { Clock } from './shared/clock';
+import { MongoUnitOfWork } from './shared/mongo-unit-of-work';
 
 export interface ContainerOptions {
   jwtSecret: string;
@@ -44,6 +45,7 @@ export function buildContainer(options: ContainerOptions): Container {
   const bookingService = new BookingService({
     events,
     bookings: new MongoBookingRepository(),
+    unitOfWork: new MongoUnitOfWork(),
     clock,
   });
 

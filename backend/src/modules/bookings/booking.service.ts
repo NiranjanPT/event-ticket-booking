@@ -2,11 +2,13 @@ import type { Clock } from '../../shared/clock';
 import { type AppError, ConflictError, NotFoundError, ValidationError } from '../../shared/errors';
 import type { EventRepository } from '../events/event.repository';
 import type { Booking, BookingRepository } from './booking.repository';
+import type { UnitOfWork } from '../../shared/unit-of-work';
 import { INVALID_TICKET_COUNT, TICKETS_RULE } from './booking.schemas';
 
 export interface BookingServiceDeps {
   events: EventRepository;
   bookings: BookingRepository;
+  unitOfWork: UnitOfWork;
   clock: Clock;
 }
 
@@ -31,28 +33,37 @@ export class BookingService {
 
   async book({ userId, eventId, tickets }: BookingRequest): Promise<Booking> {
     assertValidTicketCount(tickets);
+    // Read once, outside the unit of work, so a retried attempt uses the same instant.
     const now = this.deps.clock.now();
-    // Checking and taking the seats is one atomic update, never a read followed by a write (D2):
-    // with a separate read, concurrent requests all see the same seats and oversell.
-    const event = await this.deps.events.reserveSeats(eventId, tickets, now);
-    if (!event) {
-      throw await this.refusalFor(eventId, now);
-    }
-    return this.deps.bookings.create({
-      userId,
-      event: {
-        id: event.id,
-        code: event.code,
-        name: event.name,
-        venue: event.venue,
-        startsAt: event.startsAt,
-      },
-      tickets,
-      // From the document the update returned: the price at the moment the seats were taken (BR-4).
-      unitPriceInPaise: event.priceInPaise,
-      totalPriceInPaise: event.priceInPaise * tickets,
-      status: 'confirmed',
-      bookedAt: now,
+    // Taking the seats and storing the booking commit together or not at all (BR-4): if the
+    // insert fails, the transaction gives the seats back.
+    return this.deps.unitOfWork.run(async (tx) => {
+      // Checking and taking the seats is one atomic update, never a read followed by a write
+      // (D2): with a separate read, concurrent requests all see the same seats and oversell.
+      const event = await this.deps.events.reserveSeats(eventId, tickets, now, tx);
+      if (!event) {
+        // Throwing aborts the transaction, which has written nothing.
+        throw await this.refusalFor(eventId, now);
+      }
+      return this.deps.bookings.create(
+        {
+          userId,
+          event: {
+            id: event.id,
+            code: event.code,
+            name: event.name,
+            venue: event.venue,
+            startsAt: event.startsAt,
+          },
+          tickets,
+          // From the document the update returned: the price when the seats were taken (BR-4).
+          unitPriceInPaise: event.priceInPaise,
+          totalPriceInPaise: event.priceInPaise * tickets,
+          status: 'confirmed',
+          bookedAt: now,
+        },
+        tx,
+      );
     });
   }
 

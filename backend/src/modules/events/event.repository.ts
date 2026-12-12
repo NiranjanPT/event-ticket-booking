@@ -1,3 +1,5 @@
+import type { Transaction } from '../../shared/unit-of-work';
+
 export const EVENT_CATEGORIES = ['concert', 'conference', 'sports', 'theatre'] as const;
 
 export type Category = (typeof EVENT_CATEGORIES)[number];
@@ -43,5 +45,5 @@ export interface EventRepository {
   findById(id: string): Promise<Event | null>;
   // Takes the seats only if the event exists, has at least that many left and starts after now,
   // all in one atomic update (D2). Returns the updated event, or null when any condition fails.
-  reserveSeats(id: string, tickets: number, now: Date): Promise<Event | null>;
+  reserveSeats(id: string, tickets: number, now: Date, tx?: Transaction): Promise<Event | null>;
 }
