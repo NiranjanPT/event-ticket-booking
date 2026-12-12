@@ -5,6 +5,7 @@ import type {
   EventRepository,
   NewEvent,
 } from '../../src/modules/events/event.repository';
+import type { Transaction } from '../../src/shared/unit-of-work';
 
 // Fixed timestamps, so tests can compare whole events with toEqual.
 export const CREATED_AT = new Date('2026-12-01T09:00:00.000Z');
@@ -54,7 +55,16 @@ export class InMemoryEventRepository implements EventRepository {
   }
 
   // The same conditions as the Mongo update; the fake has no concurrency to worry about.
-  async reserveSeats(id: string, tickets: number, now: Date): Promise<Event | null> {
+  // The transaction each reserveSeats call ran in, so tests can check it was the unit of work's.
+  readonly reserveTransactions: (Transaction | undefined)[] = [];
+
+  async reserveSeats(
+    id: string,
+    tickets: number,
+    now: Date,
+    tx?: Transaction,
+  ): Promise<Event | null> {
+    this.reserveTransactions.push(tx);
     const index = this.saved.findIndex(
       (event) => event.id === id && event.seatsAvailable >= tickets && event.startsAt > now,
     );

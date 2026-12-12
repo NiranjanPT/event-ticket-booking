@@ -6,8 +6,10 @@ import type {
 } from '../../src/modules/bookings/booking.repository';
 import { BookingService } from '../../src/modules/bookings/booking.service';
 import type { Event, NewEvent } from '../../src/modules/events/event.repository';
+import type { Transaction } from '../../src/shared/unit-of-work';
 import { ConflictError, NotFoundError, ValidationError } from '../../src/shared/errors';
 import { FakeClock } from '../helpers/fake-clock';
+import { FAKE_TX, FakeUnitOfWork } from '../helpers/fake-unit-of-work';
 import { InMemoryEventRepository } from '../helpers/in-memory-event.repository';
 
 const NOW = '2026-12-01T10:00:00.000Z';
@@ -15,8 +17,11 @@ const NOW = '2026-12-01T10:00:00.000Z';
 // Keeps every booking it was asked to store, so tests can check exactly what was saved (or that nothing was).
 class InMemoryBookingRepository implements BookingRepository {
   readonly saved: NewBooking[] = [];
+  // The transaction each create ran in.
+  readonly transactions: (Transaction | undefined)[] = [];
 
-  async create(booking: NewBooking): Promise<Booking> {
+  async create(booking: NewBooking, tx?: Transaction): Promise<Booking> {
+    this.transactions.push(tx);
     this.saved.push(booking);
     const { userId: _userId, ...stored } = booking;
     return { id: `booking-${this.saved.length}`, ...stored, cancelledAt: null };
@@ -35,12 +40,14 @@ const rockNight: NewEvent = {
 
 let events: InMemoryEventRepository;
 let bookings: InMemoryBookingRepository;
+let unitOfWork: FakeUnitOfWork;
 let service: BookingService;
 
 beforeEach(() => {
   events = new InMemoryEventRepository();
   bookings = new InMemoryBookingRepository();
-  service = new BookingService({ events, bookings, clock: new FakeClock(NOW) });
+  unitOfWork = new FakeUnitOfWork();
+  service = new BookingService({ events, bookings, unitOfWork, clock: new FakeClock(NOW) });
 });
 
 function givenEvent(overrides: Partial<NewEvent> = {}): Promise<Event> {
@@ -174,5 +181,16 @@ describe('BookingService.book', () => {
     const booking = service.book({ userId: 'user-1', eventId: event.id, tickets: 1 });
 
     await expect(booking).rejects.toMatchObject({ code: 'EVENT_ALREADY_STARTED' });
+  });
+
+  // BR-4: both writes must commit together or not at all, so both run in the same transaction.
+  it('takes the seats and stores the booking in one unit of work', async () => {
+    const event = await givenEvent();
+
+    await service.book({ userId: 'user-1', eventId: event.id, tickets: 1 });
+
+    expect(unitOfWork.runs).toBe(1);
+    expect(events.reserveTransactions).toEqual([FAKE_TX]);
+    expect(bookings.transactions).toEqual([FAKE_TX]);
   });
 });
