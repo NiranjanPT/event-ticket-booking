@@ -1,8 +1,27 @@
-import { Types } from 'mongoose';
+import { type HydratedDocument, Types } from 'mongoose';
 import { sessionOf } from '../../shared/mongo-unit-of-work';
 import type { Transaction } from '../../shared/unit-of-work';
-import { BookingModel } from './booking.model';
-import type { Booking, BookingRepository, NewBooking } from './booking.repository';
+import type { EventFields } from '../events/event.model';
+import { toEvent } from '../events/mongo-event.repository';
+import { type BookingFields, BookingModel } from './booking.model';
+import type { Booking, BookingRepository, EventSummary, NewBooking } from './booking.repository';
+import { toEventSummary } from './event-summary';
+
+// The stored fields a Booking shows, whether the event was populated or not.
+type StoredBooking = Omit<BookingFields, 'user' | 'event'> & { _id: Types.ObjectId };
+
+function toBooking(doc: StoredBooking, event: EventSummary | null): Booking {
+  return {
+    id: doc._id.toString(),
+    event,
+    tickets: doc.tickets,
+    unitPriceInPaise: doc.unitPriceInPaise,
+    totalPriceInPaise: doc.totalPriceInPaise,
+    status: doc.status,
+    bookedAt: doc.bookedAt,
+    cancelledAt: doc.cancelledAt,
+  };
+}
 
 export class MongoBookingRepository implements BookingRepository {
   async create(booking: NewBooking, tx?: Transaction): Promise<Booking> {
@@ -22,15 +41,14 @@ export class MongoBookingRepository implements BookingRepository {
       { session: sessionOf(tx) },
     );
     // The caller already holds the event, so its summary is reused instead of read back.
-    return {
-      id: doc._id.toString(),
-      event: booking.event,
-      tickets: doc.tickets,
-      unitPriceInPaise: doc.unitPriceInPaise,
-      totalPriceInPaise: doc.totalPriceInPaise,
-      status: doc.status,
-      bookedAt: doc.bookedAt,
-      cancelledAt: doc.cancelledAt,
-    };
+    return toBooking(doc, booking.event);
+  }
+
+  async findByUser(userId: string): Promise<Booking[]> {
+    // The { user: 1 } index serves the filter.
+    const docs = await BookingModel.find({ user: userId })
+      .sort({ bookedAt: -1 })
+      .populate<{ event: HydratedDocument<EventFields> }>('event');
+    return docs.map((doc) => toBooking(doc, toEventSummary(toEvent(doc.event))));
   }
 }

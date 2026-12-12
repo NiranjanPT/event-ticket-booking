@@ -26,6 +26,11 @@ class InMemoryBookingRepository implements BookingRepository {
     const { userId: _userId, ...stored } = booking;
     return { id: `booking-${this.saved.length}`, ...stored, cancelledAt: null };
   }
+
+  // Filtering, sorting and the event summary are the Mongo query's job (integration tests).
+  async findByUser(): Promise<Booking[]> {
+    return [];
+  }
 }
 
 const rockNight: NewEvent = {

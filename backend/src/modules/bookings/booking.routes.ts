@@ -10,5 +10,6 @@ export function createBookingRouter(
 ): Router {
   const router = Router();
   router.post('/events/:id/book', authenticate, controller.book);
+  router.get('/bookings/me', authenticate, controller.listMine);
   return router;
 }

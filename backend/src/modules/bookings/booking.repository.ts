@@ -40,4 +40,6 @@ export interface NewBooking {
 // The service depends on this interface only; the Mongoose implementation is wired in container.ts (D4).
 export interface BookingRepository {
   create(booking: NewBooking, tx?: Transaction): Promise<Booking>;
+  // The user's bookings, newest bookedAt first (SPEC endpoint 10).
+  findByUser(userId: string): Promise<Booking[]>;
 }

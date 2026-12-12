@@ -19,4 +19,10 @@ export class BookingController {
     });
     res.status(201).json(booking);
   };
+
+  listMine = async (req: Request, res: Response): Promise<void> => {
+    const caller = authenticatedUser(req);
+    const bookings = await this.bookingService.listMine(caller.id);
+    res.status(200).json(bookings);
+  };
 }

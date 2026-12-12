@@ -1,7 +1,8 @@
 import type { Clock } from '../../shared/clock';
 import { type AppError, ConflictError, NotFoundError, ValidationError } from '../../shared/errors';
-import type { Event, EventRepository } from '../events/event.repository';
-import type { Booking, BookingRepository, EventSummary } from './booking.repository';
+import type { EventRepository } from '../events/event.repository';
+import type { Booking, BookingRepository } from './booking.repository';
+import { toEventSummary } from './event-summary';
 import type { UnitOfWork } from '../../shared/unit-of-work';
 import { INVALID_TICKET_COUNT, TICKETS_RULE } from './booking.schemas';
 
@@ -26,17 +27,6 @@ function assertValidTicketCount(tickets: number): void {
       tickets: TICKETS_RULE,
     });
   }
-}
-
-// What the booking shows of its event (SPEC 3.2).
-function toEventSummary(event: Event): EventSummary {
-  return {
-    id: event.id,
-    code: event.code,
-    name: event.name,
-    venue: event.venue,
-    startsAt: event.startsAt,
-  };
 }
 
 export class BookingService {
@@ -70,6 +60,11 @@ export class BookingService {
         tx,
       );
     });
+  }
+
+  // The caller's own bookings only: the user id comes from the token, never from the request.
+  listMine(userId: string): Promise<Booking[]> {
+    return this.deps.bookings.findByUser(userId);
   }
 
   // The update matched nothing, so nothing was written. One read picks the error, in the order of
