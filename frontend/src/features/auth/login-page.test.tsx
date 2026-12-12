@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react'
+import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { describe, expect, it } from 'vitest'
@@ -64,5 +64,53 @@ describe('LoginPage', () => {
     expect(await screen.findByRole('button', { name: 'Logging in…' })).toBeDisabled()
     answer()
     expect(await screen.findByRole('heading', { level: 1, name: 'Upcoming events' })).toBeInTheDocument()
+  })
+})
+
+describe('LoginPage errors', () => {
+  it('shows a wrong email or password as a form error and stays logged out', async () => {
+    recordRequests(() =>
+      HttpResponse.json({ error: { code: 'INVALID_CREDENTIALS', message: 'Invalid email or password' } }, { status: 401 }),
+    )
+    renderApp({ route: '/login' })
+
+    await fillAndSubmit('asha@example.com', 'wrong-pass')
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Invalid email or password')
+    expect(sessionStore.get()).toBeNull()
+    expect(screen.getByRole('button', { name: 'Log in' })).toBeEnabled()
+  })
+
+  it("shows the API's validation messages under the matching fields", async () => {
+    recordRequests(() =>
+      HttpResponse.json(
+        {
+          error: {
+            code: 'VALIDATION_ERROR',
+            message: 'Request validation failed',
+            details: { email: 'must be a non-empty string', password: 'must be a non-empty string' },
+          },
+        },
+        { status: 400 },
+      ),
+    )
+    renderApp({ route: '/login' })
+
+    await userEvent.click(screen.getByRole('button', { name: 'Log in' }))
+
+    const email = screen.getByLabelText('Email')
+    await waitFor(() => expect(email).toHaveAttribute('aria-invalid', 'true'))
+    expect(email).toHaveAccessibleDescription('must be a non-empty string')
+    expect(screen.getByLabelText('Password')).toHaveAttribute('aria-invalid', 'true')
+    expect(screen.getByLabelText('Password')).toHaveAccessibleDescription('must be a non-empty string')
+  })
+
+  it('shows a network failure as a form error', async () => {
+    recordRequests(() => HttpResponse.error())
+    renderApp({ route: '/login' })
+
+    await fillAndSubmit()
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not reach the server. Please try again.')
   })
 })
