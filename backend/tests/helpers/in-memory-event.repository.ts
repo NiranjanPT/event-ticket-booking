@@ -85,7 +85,10 @@ export class InMemoryEventRepository implements EventRepository {
     this.addSeatsCalls.push({ id, seats, now, tx });
     const index = this.saved.findIndex((event) => event.id === id && event.startsAt > now);
     if (index === -1) return null;
-    const added = { ...this.saved[index], seatsAvailable: this.saved[index].seatsAvailable + seats };
+    const added = {
+      ...this.saved[index],
+      seatsAvailable: this.saved[index].seatsAvailable + seats,
+    };
     this.saved[index] = added;
     return added;
   }
