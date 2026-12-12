@@ -1,0 +1,46 @@
+name: Seed demo data
+
+# Manual only: it resets the demo accounts and events in the production database, so it never
+# runs on a push or a pull request.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Two seeds at once would race on the same upserts; the second waits instead.
+concurrency:
+  group: seed
+  cancel-in-progress: false
+
+jobs:
+  seed:
+    name: Seed the demo accounts and events
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      # Seeding talks to Atlas, not to an in-memory server, so skip the mongod download.
+      - run: npm ci
+        env:
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+
+      # A missing secret arrives as an empty string; the script refuses it by name.
+      # The script prints counts only, never the secrets.
+      - run: npm run seed
+        env:
+          MONGODB_URI: ${{ secrets.MONGODB_URI }}
+          SEED_ADMIN_EMAIL: ${{ secrets.SEED_ADMIN_EMAIL }}
+          SEED_ADMIN_PASSWORD: ${{ secrets.SEED_ADMIN_PASSWORD }}
+          SEED_USER_EMAIL: ${{ secrets.SEED_USER_EMAIL }}
+          SEED_USER_PASSWORD: ${{ secrets.SEED_USER_PASSWORD }}
