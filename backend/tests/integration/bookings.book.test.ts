@@ -109,3 +109,54 @@ describe('POST /api/events/:id/book', () => {
     expect(await storedBookings()).toEqual([]);
   });
 });
+
+describe('POST /api/events/:id/book with an invalid ticket count', () => {
+  const INVALID_COUNT = {
+    code: 'INVALID_TICKET_COUNT',
+    message: 'Tickets must be a whole number of at least 1',
+  };
+
+  it.each<[string, object]>([
+    ['the string "2"', { tickets: '2' }],
+    ['2.5', { tickets: 2.5 }],
+    ['0', { tickets: 0 }],
+    ['-1', { tickets: -1 }],
+    ['null', { tickets: null }],
+    ['a missing key', {}],
+  ])('returns 400 for %s and leaves the seats unchanged', async (_case, body) => {
+    const { token } = await tokenAs('user');
+    const event = await createEvent({ seatsAvailable: 5 });
+
+    const response = await book(token, event.id, body);
+
+    expect(response.status).toBe(400);
+    expect(response.body).toEqual({
+      error: { ...INVALID_COUNT, details: { tickets: 'must be an integer of at least 1' } },
+    });
+    expect(await storedSeats(event.id)).toBe(5);
+    expect(await storedBookings()).toEqual([]);
+  });
+
+  it('returns 400 when no body is sent', async () => {
+    const { token } = await tokenAs('user');
+    const event = await createEvent({ seatsAvailable: 5 });
+
+    const response = await book(token, event.id);
+
+    expect(response.status).toBe(400);
+    expect(response.body).toEqual({
+      error: { ...INVALID_COUNT, details: { body: 'must be a JSON object' } },
+    });
+    expect(await storedSeats(event.id)).toBe(5);
+  });
+
+  // A-23: the count is checked before the event is looked up.
+  it('returns 400 before 404 for a bad count on an unknown event', async () => {
+    const { token } = await tokenAs('user');
+
+    const response = await book(token, 'not-an-id', { tickets: 0 });
+
+    expect(response.status).toBe(400);
+    expect(response.body.error.code).toBe('INVALID_TICKET_COUNT');
+  });
+});
