@@ -1,8 +1,11 @@
+import { useState } from 'react'
 import { useSearchParams } from 'react-router'
+import type { Event } from '../../api/types'
 import { CardGridSkeleton } from '../../components/ui/skeleton'
 import { EmptyState, ErrorState } from '../../components/ui/empty-state'
 import { fieldErrorsOf, formErrorOf } from '../../lib/form-errors'
 import { useSlowHint } from '../../lib/use-slow-hint'
+import { BookDialog } from './book-dialog'
 import { EventCard } from './event-card'
 import { filterValuesFrom, searchParamsFrom, toEventFilters } from './event-filters'
 import { FilterBar } from './filter-bar'
@@ -18,6 +21,7 @@ export function EventsPage() {
   const fieldErrors = fieldErrorsOf(events.error)
   const hasFieldErrors = Object.keys(fieldErrors).length > 0
   const now = new Date()
+  const [booking, setBooking] = useState<Event | null>(null)
 
   function clearFilters() {
     setSearchParams(new URLSearchParams())
@@ -51,10 +55,11 @@ export function EventsPage() {
       {events.isSuccess && events.data.length > 0 && (
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {events.data.map((event) => (
-            <EventCard key={event.id} event={event} now={now} onBook={() => {}} />
+            <EventCard key={event.id} event={event} now={now} onBook={setBooking} />
           ))}
         </div>
       )}
+      {booking && <BookDialog event={booking} onClose={() => setBooking(null)} />}
     </div>
   )
 }
