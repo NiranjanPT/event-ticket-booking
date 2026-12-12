@@ -35,7 +35,7 @@ export function buildContainer(options: ContainerOptions): Container {
     tokens: new JwtTokenIssuer(options.jwtSecret, options.jwtExpiresIn, clock),
   });
 
-  const eventService = new EventService({ events: new MongoEventRepository() });
+  const eventService = new EventService({ events: new MongoEventRepository(), clock });
 
   return {
     authController: new AuthController(authService),

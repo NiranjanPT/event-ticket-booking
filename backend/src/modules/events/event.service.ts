@@ -1,13 +1,27 @@
+import type { Clock } from '../../shared/clock';
+import { ValidationError } from '../../shared/errors';
 import type { Event, EventRepository, NewEvent } from './event.repository';
 
 export interface EventServiceDeps {
   events: EventRepository;
+  clock: Clock;
 }
 
 export class EventService {
   constructor(private readonly deps: EventServiceDeps) {}
 
-  create(newEvent: NewEvent): Promise<Event> {
+  async create(newEvent: NewEvent): Promise<Event> {
+    this.assertInFuture(newEvent.startsAt);
     return this.deps.events.create(newEvent);
+  }
+
+  // An event that has already started could never be booked (A-3). Starting exactly now counts
+  // as started (SPEC section 1), hence <=.
+  private assertInFuture(startsAt: Date): void {
+    if (startsAt.getTime() <= this.deps.clock.now().getTime()) {
+      throw new ValidationError('VALIDATION_ERROR', 'Request validation failed', {
+        startsAt: 'must be in the future',
+      });
+    }
   }
 }
