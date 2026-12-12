@@ -1,4 +1,4 @@
-import { type FormEvent, useState } from 'react'
+import { type FormEvent, useId, useState } from 'react'
 import { CATEGORIES } from '../../api/types'
 import { SearchIcon } from '../../components/ui/icons'
 import { SelectField } from '../../components/ui/select-field'
@@ -19,6 +19,8 @@ interface FilterBarProps {
 
 export function FilterBar({ initial, errors, onSearch, onClear }: FilterBarProps) {
   const [values, setValues] = useState(initial)
+  const [showMore, setShowMore] = useState(false)
+  const moreId = useId()
 
   function field(key: FilterKey) {
     return { value: values[key], onChange: (value: string) => setValues({ ...values, [key]: value }), error: errors[key] }
@@ -38,16 +40,39 @@ export function FilterBar({ initial, errors, onSearch, onClear }: FilterBarProps
       className="mt-6 rounded-2xl bg-white p-4 text-slate-900 shadow-xl ring-1 ring-black/5 sm:p-5"
     >
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <TextField label="Event name" placeholder="e.g. Jazz" {...field('name')} />
-        <TextField label="Venue" placeholder="e.g. Mumbai" {...field('venue')} />
-        <SelectField label="Category" options={CATEGORY_OPTIONS} {...field('category')} />
-        <div className="grid grid-cols-2 gap-3">
-          <TextField label="Min price (₹)" inputMode="decimal" placeholder="0" {...field('minPrice')} />
-          <TextField label="Max price (₹)" inputMode="decimal" placeholder="Any" {...field('maxPrice')} />
+        {/* Below md, name and category stay in view and the rest fold away. The md:order classes keep the desktop
+            order (name, venue, category, prices, dates) while the DOM groups the foldable fields under one id. */}
+        <div className="md:order-1">
+          <TextField label="Event name" placeholder="e.g. Jazz" {...field('name')} />
         </div>
-        <TextField label="From" type="date" {...field('from')} />
-        <TextField label="To" type="date" {...field('to')} />
-        <div className="flex items-end gap-3 sm:col-span-2">
+        <div className="md:order-3">
+          <SelectField label="Category" options={CATEGORY_OPTIONS} {...field('category')} />
+        </div>
+        <button
+          type="button"
+          aria-expanded={showMore}
+          aria-controls={moreId}
+          onClick={() => setShowMore(!showMore)}
+          className="text-left text-sm font-semibold text-indigo-700 hover:text-indigo-900 sm:col-span-2 md:hidden"
+        >
+          More filters
+        </button>
+        <div id={moreId} className={showMore ? 'contents' : 'hidden md:contents'}>
+          <div className="md:order-2">
+            <TextField label="Venue" placeholder="e.g. Mumbai" {...field('venue')} />
+          </div>
+          <div className="grid grid-cols-2 gap-3 md:order-4">
+            <TextField label="Min price (₹)" inputMode="decimal" placeholder="0" {...field('minPrice')} />
+            <TextField label="Max price (₹)" inputMode="decimal" placeholder="Any" {...field('maxPrice')} />
+          </div>
+          <div className="md:order-5">
+            <TextField label="From" type="date" {...field('from')} />
+          </div>
+          <div className="md:order-6">
+            <TextField label="To" type="date" {...field('to')} />
+          </div>
+        </div>
+        <div className="flex items-end gap-3 sm:col-span-2 md:order-7">
           <button
             type="submit"
             className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 py-2.5 font-semibold text-white shadow-sm hover:bg-indigo-700"
