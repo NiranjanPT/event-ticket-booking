@@ -46,7 +46,11 @@ export class MongoEventRepository implements EventRepository {
     // A malformed id can match no event; checking first avoids Mongoose's CastError (A-22).
     if (!isObjectIdOrHexString(id)) return null;
     try {
-      const doc = await EventModel.findByIdAndUpdate(id, changes, { returnDocument: 'after' });
+      // Mongoose skips the model validators on updates unless runValidators is set.
+      const doc = await EventModel.findByIdAndUpdate(id, changes, {
+        returnDocument: 'after',
+        runValidators: true,
+      });
       return doc ? toEvent(doc) : null;
     } catch (error) {
       throw toCodeConflict(error);
