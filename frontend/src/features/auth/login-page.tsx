@@ -3,9 +3,10 @@ import { type FormEvent, useState } from 'react'
 import { Link } from 'react-router'
 import type { LoginRequest } from '../../api/types'
 import { FormError } from '../../components/ui/form-error'
+import { SubmitButton } from '../../components/ui/submit-button'
 import { TextField } from '../../components/ui/text-field'
 import { useAuth } from './auth-context'
-import { fieldErrorsOf, formErrorOf } from './form-errors'
+import { fieldErrorsOf, formErrorOf } from '../../lib/form-errors'
 
 export function LoginPage() {
   const { login } = useAuth()
@@ -34,13 +35,9 @@ export function LoginPage() {
           onChange={setPassword}
           error={fieldErrors.password}
         />
-        <button
-          type="submit"
-          disabled={loginMutation.isPending}
-          className="w-full rounded-md bg-indigo-600 px-4 py-2 font-medium text-white hover:bg-indigo-700 disabled:opacity-60"
-        >
-          {loginMutation.isPending ? 'Logging in…' : 'Log in'}
-        </button>
+        <SubmitButton pending={loginMutation.isPending} pendingLabel="Logging in…">
+          Log in
+        </SubmitButton>
       </form>
       <p className="mt-6 text-sm text-slate-600">
         New here?{' '}

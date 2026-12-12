@@ -5,9 +5,10 @@ import { toast } from 'sonner'
 import { register } from '../../api/auth'
 import type { RegisterRequest } from '../../api/types'
 import { FormError } from '../../components/ui/form-error'
+import { SubmitButton } from '../../components/ui/submit-button'
 import { TextField } from '../../components/ui/text-field'
 import { useAuth } from './auth-context'
-import { fieldErrorsOf, formErrorOf } from './form-errors'
+import { fieldErrorsOf, formErrorOf } from '../../lib/form-errors'
 
 export function RegisterPage() {
   const { login } = useAuth()
@@ -52,13 +53,9 @@ export function RegisterPage() {
           onChange={setPassword}
           error={fieldErrors.password}
         />
-        <button
-          type="submit"
-          disabled={registerMutation.isPending}
-          className="w-full rounded-md bg-indigo-600 px-4 py-2 font-medium text-white hover:bg-indigo-700 disabled:opacity-60"
-        >
-          {registerMutation.isPending ? 'Creating account…' : 'Create account'}
-        </button>
+        <SubmitButton pending={registerMutation.isPending} pendingLabel="Creating account…">
+          Create account
+        </SubmitButton>
       </form>
       <p className="mt-6 text-sm text-slate-600">
         Already have an account?{' '}
