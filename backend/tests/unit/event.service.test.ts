@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { NewEvent } from '../../src/modules/events/event.repository';
 import { EventService } from '../../src/modules/events/event.service';
-import { NotFoundError, ValidationError } from '../../src/shared/errors';
+import { ConflictError, NotFoundError, ValidationError } from '../../src/shared/errors';
 import { FakeClock } from '../helpers/fake-clock';
 import {
   CREATED_AT,
@@ -196,6 +196,35 @@ describe('EventService.addSeats', () => {
       { id: stored.id, seats: 3, now: new Date(NOW), tx: undefined },
     ]);
   });
+
+  it('throws NotFoundError EVENT_NOT_FOUND when no event has the id', async () => {
+    const adding = service.addSeats('missing', 3);
+
+    await expect(adding).rejects.toThrow(NotFoundError);
+    await expect(adding).rejects.toMatchObject({ code: 'EVENT_NOT_FOUND' });
+  });
+
+  // Seats added to an event that has started could never be sold (A-9). Starting exactly now
+  // counts as started (SPEC section 1).
+  it.each([
+    ['exactly now', NOW],
+    ['1 ms before now', '2026-12-01T09:59:59.999Z'],
+  ])(
+    'throws EVENT_ALREADY_STARTED for an event starting %s and keeps its seats',
+    async (_case, startsAt) => {
+      const stored = await events.create({
+        ...rockNight,
+        startsAt: new Date(startsAt),
+        seatsAvailable: 5,
+      });
+
+      const adding = service.addSeats(stored.id, 3);
+
+      await expect(adding).rejects.toThrow(ConflictError);
+      await expect(adding).rejects.toMatchObject({ code: 'EVENT_ALREADY_STARTED' });
+      expect(events.saved[0].seatsAvailable).toBe(5);
+    },
+  );
 });
 
 describe('EventService.search', () => {
