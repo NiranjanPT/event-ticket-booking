@@ -129,3 +129,22 @@ A running log, by phase, of where AI output was corrected, rejected or challenge
   one unplanned refactor that makes `tx` required in `ConfirmedBookingCheck`. Both are recorded in the handoff.
 - `npx vitest` run directly hit the D21 drive-letter problem (every file collected 0 tests) while Claude counted tests for the handoff. The counts were
   taken again through `npm test`.
+
+## P9
+- Claude did the self-review during planning (read-only) and put its findings table in the plan, so one approval covered the seed and the fixes.
+  Before writing the table it read body-parser's source to confirm that a body over 100 kB reached the 500 branch (R1), rather than assuming it.
+- **Niranjan overrode Claude's recommendation on R11.** Claude proposed documenting the login timing gap (an unknown email skipped bcrypt).
+  Niranjan required a fix: a dummy hash computed once at the same cost, a deterministic red from a recording fake hasher (calls, not timing),
+  a SPEC entry (A-31) and a decision (D48).
+- **Niranjan approved one test without a red** (R4, the uncovered rethrow in `mongo-user.repository.ts`), on condition that its commit body
+  says plainly that it is a characterisation test.
+- **Claude's slip:** the S1 red's commit body says "24 cases", but the file has 20 tests. The number was written before the run that counted
+  them. It is recorded in the handoff, not amended.
+- **Claude's slip:** a `python - <<'PY' … || node -e` one-liner hung on Windows (the `python` stub waited on stdin) and had to be stopped. The
+  file was checked unchanged, and the edit was redone with the editor.
+- **Claude misread a progress line:** a `grep` over live Vitest output caught "31 passed (32)" after R5. A rerun with the exit code captured
+  showed 32/32 files and 416/416 tests. Runs were captured to a file from then on.
+- Claude's first R1 green left three unreachable early returns (91.66% statements in that file). Coverage exposed them, and a separate
+  refactor replaced them with one type guard. That brought the backend to 100% on every coverage metric.
+- Claude ran the seed script only against an in-memory replica set. The local `.env` holds a real `MONGODB_URI`, so every variable was set
+  explicitly and the scratch script refused any URI that was not local.
