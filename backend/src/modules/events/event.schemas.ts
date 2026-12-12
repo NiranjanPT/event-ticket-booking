@@ -48,9 +48,19 @@ export const updateEventBodySchema = createEventBodySchema
     error: 'must include at least one field to update',
   });
 
+// One query-string value. An empty value (HTML forms send every field) counts as absent. A
+// repeated parameter arrives as an array from Express's query parser and is rejected, because
+// which of the values the caller meant is unclear.
+const queryParam = <Rule extends z.ZodType<unknown, string>>(rule: Rule) =>
+  z
+    .preprocess(
+      (value) => (value === '' ? undefined : value),
+      z.string({ error: 'must be given at most once' }).pipe(rule).optional(),
+    )
+    .optional();
+
 // The cap keeps the regex built from the term small (A-14); trimming forgives a stray space.
-const searchTerm = () =>
-  z.string().trim().max(100, { error: 'must be at most 100 characters' }).optional();
+const searchTerm = () => z.string().trim().max(100, { error: 'must be at most 100 characters' });
 
 // Digits only, so nothing Number() would bend into an integer ("1e3", " 5", "0x10") gets through.
 // A longer digit string loses precision as a number, hence the safe-integer check.
@@ -59,21 +69,20 @@ const priceInPaise = () =>
     .string()
     .regex(/^\d+$/, { error: 'must be an integer of at least 0' })
     .transform(Number)
-    .refine(Number.isSafeInteger, { error: `must be at most ${Number.MAX_SAFE_INTEGER}` })
-    .optional();
+    .refine(Number.isSafeInteger, { error: `must be at most ${Number.MAX_SAFE_INTEGER}` });
 
 // The search filters arrive as query-string values. Unknown parameters are stripped.
 export const searchEventsQuerySchema = z
   .object({
-    name: searchTerm(),
-    venue: searchTerm(),
-    category: category().optional(),
+    name: queryParam(searchTerm()),
+    venue: queryParam(searchTerm()),
+    category: queryParam(category()),
     // Inclusive bounds on startsAt (A-14).
-    from: isoDateTime().optional(),
-    to: isoDateTime().optional(),
+    from: queryParam(isoDateTime()),
+    to: queryParam(isoDateTime()),
     // Inclusive bounds on priceInPaise, in paise like every amount in the API (D6).
-    minPrice: priceInPaise(),
-    maxPrice: priceInPaise(),
+    minPrice: queryParam(priceInPaise()),
+    maxPrice: queryParam(priceInPaise()),
   })
   .refine(({ from, to }) => !from || !to || from <= to, {
     path: ['from'],
