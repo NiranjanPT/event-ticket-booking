@@ -13,7 +13,7 @@
     "preview": "vite preview",
     "lint": "eslint .",
     "typecheck": "tsc -b",
-    "test": "node scripts/run-vitest.ts run --passWithNoTests",
+    "test": "node scripts/run-vitest.ts run",
     "test:watch": "node scripts/run-vitest.ts"
   },
   "dependencies": {
