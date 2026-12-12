@@ -47,7 +47,8 @@ export class MongoBookingRepository implements BookingRepository {
   async findByUser(userId: string): Promise<Booking[]> {
     // The { user: 1 } index serves the filter.
     const docs = await BookingModel.find({ user: userId })
-      .sort({ bookedAt: -1 })
+      // _id breaks ties, so bookings made at the same instant always come back in one order (A-29).
+      .sort({ bookedAt: -1, _id: -1 })
       .populate<{ event: HydratedDocument<EventFields> }>('event');
     return docs.map((doc) => toBooking(doc, toEventSummary(toEvent(doc.event))));
   }
