@@ -82,6 +82,25 @@ describe('EventForm', () => {
       expect(form.getByLabelText('Starts at')).toHaveAccessibleDescription('must be in the future')
     })
 
+    it('shows price and seat errors, which the API names priceInPaise and seatsAvailable, under Price and Seats', async () => {
+      stubEndpoint(
+        'post',
+        '/api/events',
+        errorBody('VALIDATION_ERROR', 'Request validation failed', {
+          priceInPaise: 'must be an integer of at least 0',
+          seatsAvailable: 'must be an integer of at least 0',
+        }),
+        400,
+      )
+      const { form } = await openCreate()
+
+      await userEvent.click(form.getByRole('button', { name: 'Create event' }))
+
+      expect(await form.findAllByText('must be an integer of at least 0')).toHaveLength(2)
+      expect(form.getByLabelText('Price (₹)')).toHaveAccessibleDescription('must be an integer of at least 0')
+      expect(form.getByLabelText('Seats')).toHaveAccessibleDescription('must be an integer of at least 0')
+    })
+
     it('shows EVENT_CODE_TAKEN under Code', async () => {
       stubEndpoint('post', '/api/events', errorBody('EVENT_CODE_TAKEN', 'An event with this code already exists'), 409)
       const { form } = await openCreate()
