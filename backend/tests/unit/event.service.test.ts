@@ -5,6 +5,7 @@ import { EventService } from '../../src/modules/events/event.service';
 import { ConflictError, NotFoundError, ValidationError } from '../../src/shared/errors';
 import type { Transaction } from '../../src/shared/unit-of-work';
 import { FakeClock } from '../helpers/fake-clock';
+import { FAKE_TX, FakeUnitOfWork } from '../helpers/fake-unit-of-work';
 import {
   CREATED_AT,
   InMemoryEventRepository,
@@ -30,8 +31,9 @@ class FakeConfirmedBookings implements ConfirmedBookingCheck {
 function serviceWith(
   events: InMemoryEventRepository,
   confirmedBookings = new FakeConfirmedBookings(),
+  unitOfWork = new FakeUnitOfWork(),
 ): EventService {
-  return new EventService({ events, clock: new FakeClock(NOW), confirmedBookings });
+  return new EventService({ events, clock: new FakeClock(NOW), confirmedBookings, unitOfWork });
 }
 
 const rockNight: NewEvent = {
@@ -285,12 +287,14 @@ describe('EventService.addSeats', () => {
 describe('EventService.delete', () => {
   let events: InMemoryEventRepository;
   let confirmedBookings: FakeConfirmedBookings;
+  let unitOfWork: FakeUnitOfWork;
   let service: EventService;
 
   beforeEach(() => {
     events = new InMemoryEventRepository();
     confirmedBookings = new FakeConfirmedBookings();
-    service = serviceWith(events, confirmedBookings);
+    unitOfWork = new FakeUnitOfWork();
+    service = serviceWith(events, confirmedBookings, unitOfWork);
   });
 
   it('deletes the event', async () => {
@@ -300,6 +304,18 @@ describe('EventService.delete', () => {
     await service.delete(doomed.id);
 
     expect(events.saved).toEqual([kept]);
+  });
+
+  // The check and the delete share one transaction, so a booking that commits in between makes
+  // the delete conflict and run again (the race itself is an integration test).
+  it('checks for confirmed bookings and deletes in one unit of work', async () => {
+    const doomed = await events.create(rockNight);
+
+    await service.delete(doomed.id);
+
+    expect(unitOfWork.runs).toBe(1);
+    expect(confirmedBookings.transactions).toEqual([FAKE_TX]);
+    expect(events.deleteTransactions).toEqual([FAKE_TX]);
   });
 
   // A-13: confirmed ticket holders must not lose their event without warning.
