@@ -84,4 +84,27 @@ describe('EventsPage filters', () => {
     expect(filters().getByLabelText('From')).toHaveAccessibleDescription('must not be after to')
     expect(screen.queryByRole('button', { name: 'Retry' })).not.toBeInTheDocument()
   })
+
+  it('folds venue, dates and prices behind a More filters toggle for small screens, keeping name and category in view', async () => {
+    stubEndpoint('get', '/api/events', [JAZZ])
+    renderApp({ session: aSession() })
+    await screen.findByRole('article')
+
+    const toggle = filters().getByRole('button', { name: 'More filters' })
+    const more = document.getElementById(toggle.getAttribute('aria-controls') ?? '')
+
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    for (const label of ['Venue', 'From', 'To', 'Min price (₹)', 'Max price (₹)']) {
+      expect(more).toContainElement(filters().getByLabelText(label))
+    }
+    for (const label of ['Event name', 'Category']) {
+      expect(more).not.toContainElement(filters().getByLabelText(label))
+    }
+
+    await userEvent.click(toggle)
+    expect(toggle).toHaveAttribute('aria-expanded', 'true')
+
+    await userEvent.click(toggle)
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+  })
 })
