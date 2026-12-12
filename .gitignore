@@ -20,3 +20,6 @@ notes/
 # Local editor and agent settings
 .vscode/
 .claude/
+
+# Vitest reports written by --reporter=json and similar
+.vitest/
