@@ -2,6 +2,9 @@ import { BcryptPasswordHasher } from '../../src/modules/auth/bcrypt-password-has
 import { JwtTokenIssuer } from '../../src/modules/auth/jwt-token-issuer';
 import { UserModel } from '../../src/modules/auth/user.model';
 import type { Role } from '../../src/modules/auth/user.repository';
+import { EventModel } from '../../src/modules/events/event.model';
+import type { Event, NewEvent } from '../../src/modules/events/event.repository';
+import { toEvent } from '../../src/modules/events/mongo-event.repository';
 import type { Clock } from '../../src/shared/clock';
 import { FakeClock } from './fake-clock';
 import { TEST_BCRYPT_COST, TEST_JWT_EXPIRES_IN, TEST_JWT_SECRET } from './test-app';
@@ -51,4 +54,41 @@ export function tokenFor(
     sub: user.id,
     role: user.role,
   });
+}
+
+export interface CreateEventOptions extends Partial<NewEvent> {
+  // A fixed ObjectId (24 hex characters), for tests that depend on the id order.
+  id?: string;
+}
+
+let eventCount = 0;
+
+// Writes straight through the model, bypassing the API and the service, so tests can create
+// events the API would refuse: already started, sold out, or with a chosen id.
+// The default startsAt is a week after FakeClock's default "now", so the event is upcoming.
+export async function createEvent(options: CreateEventOptions = {}): Promise<Event> {
+  eventCount += 1;
+  const {
+    id,
+    code = `EVT${eventCount}`,
+    name = `Test Event ${eventCount}`,
+    venue = 'Test Venue',
+    category = 'concert',
+    startsAt = new Date('2026-12-08T10:00:00.000Z'),
+    priceInPaise = 49900,
+    seatsAvailable = 100,
+  } = options;
+
+  const doc = await EventModel.create({
+    ...(id === undefined ? {} : { _id: id }),
+    code,
+    name,
+    venue,
+    category,
+    startsAt,
+    priceInPaise,
+    seatsAvailable,
+  });
+
+  return toEvent(doc);
 }

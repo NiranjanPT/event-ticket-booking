@@ -2,7 +2,7 @@ import type { HydratedDocument } from 'mongoose';
 import { type EventFields, EventModel } from './event.model';
 import type { Event, EventRepository, NewEvent } from './event.repository';
 
-function toEvent(doc: HydratedDocument<EventFields>): Event {
+export function toEvent(doc: HydratedDocument<EventFields>): Event {
   return {
     id: doc._id.toString(),
     code: doc.code,
