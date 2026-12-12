@@ -96,3 +96,39 @@ describe('API endpoint functions', () => {
     expect(seen[0]).toMatchObject({ method: 'DELETE', path: `/api/events/${EVENT_ID}`, authorization: BEARER })
   })
 })
+
+describe('searchEvents query string', () => {
+  async function querySentFor(filters: Parameters<typeof searchEvents>[0]): Promise<Record<string, string>> {
+    const seen = recordRequests(() => HttpResponse.json([]))
+    await searchEvents(filters)
+    return Object.fromEntries(new URL(seen[0].url).searchParams)
+  }
+
+  it('sends every filter that is set, with prices as paise digits and 0 kept as a real bound', async () => {
+    const query = await querySentFor({
+      name: 'jazz',
+      venue: 'Mumbai',
+      category: 'concert',
+      from: '2026-12-24T00:00:00.000+05:30',
+      to: '2026-12-31T23:59:59.000Z',
+      minPrice: 0,
+      maxPrice: 149900,
+    })
+
+    expect(query).toEqual({
+      name: 'jazz',
+      venue: 'Mumbai',
+      category: 'concert',
+      from: '2026-12-24T00:00:00.000+05:30',
+      to: '2026-12-31T23:59:59.000Z',
+      minPrice: '0',
+      maxPrice: '149900',
+    })
+  })
+
+  it('leaves out filters that are undefined or empty', async () => {
+    const query = await querySentFor({ name: '', venue: undefined, category: 'sports', maxPrice: undefined })
+
+    expect(query).toEqual({ category: 'sports' })
+  })
+})
