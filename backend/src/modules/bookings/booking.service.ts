@@ -5,7 +5,7 @@ import type { EventRepository } from '../events/event.repository';
 import type { Booking, BookingRepository } from './booking.repository';
 import { toEventSummary } from './event-summary';
 import type { UnitOfWork } from '../../shared/unit-of-work';
-import { INVALID_TICKET_COUNT, TICKETS_RULE } from './booking.schemas';
+import { INVALID_TICKET_COUNT, TICKETS_RULE } from './booking-rules';
 
 export interface BookingServiceDeps {
   events: EventRepository;

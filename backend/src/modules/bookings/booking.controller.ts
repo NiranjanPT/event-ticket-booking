@@ -1,7 +1,8 @@
 import type { Request, Response } from 'express';
 import { parseOrThrow } from '../../shared/validation';
 import { authenticatedUser } from '../auth/auth.middleware';
-import { bookTicketsBodySchema, INVALID_TICKET_COUNT } from './booking.schemas';
+import { INVALID_TICKET_COUNT } from './booking-rules';
+import { bookTicketsBodySchema } from './booking.schemas';
 import type { BookingService } from './booking.service';
 
 // Translates HTTP to service calls and back; no business rules live here (D4).

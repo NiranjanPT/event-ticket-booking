@@ -1,9 +1,9 @@
 import type { Request, Response } from 'express';
 import { parseOrThrow } from '../../shared/validation';
+import { INVALID_SEAT_COUNT } from './event-rules';
 import {
   addSeatsBodySchema,
   createEventBodySchema,
-  INVALID_SEAT_COUNT,
   searchEventsQuerySchema,
   updateEventBodySchema,
 } from './event.schemas';

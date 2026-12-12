@@ -15,7 +15,7 @@ import {
   MAX_SEATS_PER_REQUEST,
   SEATS_CAP_RULE,
   SEATS_RULE,
-} from './event.schemas';
+} from './event-rules';
 
 export interface EventServiceDeps {
   events: EventRepository;
