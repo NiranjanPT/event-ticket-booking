@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import type {
   Event,
   EventChanges,
+  EventFilters,
   EventRepository,
   NewEvent,
 } from '../../src/modules/events/event.repository';
@@ -30,8 +31,12 @@ class InMemoryEventRepository implements EventRepository {
   // Records the instant it was asked about, so tests can check the service passed the clock's now.
   readonly upcomingQueries: Date[] = [];
 
-  async findUpcoming(after: Date): Promise<Event[]> {
+  // The filters each call received; filtering itself is the Mongo repository's job.
+  readonly filterQueries: (EventFilters | undefined)[] = [];
+
+  async findUpcoming(after: Date, filters?: EventFilters): Promise<Event[]> {
     this.upcomingQueries.push(after);
+    this.filterQueries.push(filters);
     return this.saved.filter((event) => event.startsAt > after);
   }
 
@@ -210,5 +215,20 @@ describe('EventService.update with a new startsAt', () => {
     const updated = await service.update(started.id, { name: 'Rock Night (fixed typo)' });
 
     expect(updated.name).toBe('Rock Night (fixed typo)');
+  });
+});
+
+describe('EventService.search', () => {
+  it("asks the repository for the upcoming events after the clock's now with the filters", async () => {
+    const events = new InMemoryEventRepository();
+    const service = new EventService({ events, clock: new FakeClock(NOW) });
+    const upcoming = await events.create(rockNight);
+    const filters = { name: 'rock', category: 'concert' as const, minPrice: 0, maxPrice: 200000 };
+
+    const found = await service.search(filters);
+
+    expect(events.upcomingQueries).toEqual([new Date(NOW)]);
+    expect(events.filterQueries).toEqual([filters]);
+    expect(found).toEqual([upcoming]);
   });
 });
