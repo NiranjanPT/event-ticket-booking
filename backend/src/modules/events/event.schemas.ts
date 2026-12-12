@@ -104,3 +104,15 @@ export const searchEventsQuerySchema = z
       minPrice === undefined || maxPrice === undefined || minPrice <= maxPrice,
     { path: ['minPrice'], error: 'must not be more than maxPrice' },
   );
+
+// A JSON integer from 1 to the cap (A-12). zod's own safe-integer bound fires before max for
+// values like 2^53, so every too_big issue gets the cap's wording.
+export const addSeatsBodySchema = z.object(
+  {
+    seats: z
+      .int({ error: (issue) => (issue.code === 'too_big' ? SEATS_CAP_RULE : SEATS_RULE) })
+      .min(1, { error: SEATS_RULE })
+      .max(MAX_SEATS_PER_REQUEST, { error: SEATS_CAP_RULE }),
+  },
+  { error: 'must be a JSON object' },
+);

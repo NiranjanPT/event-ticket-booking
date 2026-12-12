@@ -1,7 +1,9 @@
 import type { Request, Response } from 'express';
 import { parseOrThrow } from '../../shared/validation';
 import {
+  addSeatsBodySchema,
   createEventBodySchema,
+  INVALID_SEAT_COUNT,
   searchEventsQuerySchema,
   updateEventBodySchema,
 } from './event.schemas';
@@ -32,6 +34,12 @@ export class EventController {
   update = async (req: Request<{ id: string }>, res: Response): Promise<void> => {
     const changes = parseOrThrow(updateEventBodySchema, req.body);
     const event = await this.eventService.update(req.params.id, changes);
+    res.status(200).json(event);
+  };
+
+  addSeats = async (req: Request<{ id: string }>, res: Response): Promise<void> => {
+    const { seats } = parseOrThrow(addSeatsBodySchema, req.body, INVALID_SEAT_COUNT);
+    const event = await this.eventService.addSeats(req.params.id, seats);
     res.status(200).json(event);
   };
 }
