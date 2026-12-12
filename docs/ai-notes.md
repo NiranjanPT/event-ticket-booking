@@ -72,3 +72,21 @@ A running log, by phase, of where AI output was corrected, rejected or challenge
   500, 6 with 200), and each red was shown before its commit.
 - Claude deviated from the plan in five small places, each explained in the P4 handoff: an extra "no subject" case, a zod schema instead of a hand-written
   guard, the verifier interface gaining `| null` only in green C, a separate test app for `requireAdmin`, and one refactor commit.
+
+## P5
+- Niranjan approved the plan as written. Claude raised one trap during planning: `buildTestApp()` could not default to a FakeClock, because the
+  existing login test checks its token with plain `jwt.verify` against real time, and test files may not be edited to pass. The default stays real time,
+  and event tests pass their own FakeClock.
+- Claude's mistakes, all caught before a push:
+  - **Lint failed after the red #5 commit.** The test used `const { name: _name, ...withoutName }`, which `no-unused-vars` flags. Claude did not edit the
+    committed test. It added `ignoreRestSiblings: true` in a separate `chore(lint)` commit before the green. Lint should run before a red commit too.
+  - **Typecheck failed on the first green #3 attempt.** `HydratedDocument` didn't carry the timestamp fields. It was fixed before the commit by declaring
+    `createdAt`/`updatedAt` on `EventFields`.
+  - **Scripted edits with Python wrote CRLF line endings** into four files. Git normalised them in the commit. Claude restored LF in the working copy and
+    used the editor or Node from then on.
+- Claude deviated from the plan in small, explained places (P5 handoff, "Changes from the plan"):
+  - the factory came later,
+  - `toEvent` is exported,
+  - green #11 carried a bare filter because the port required it,
+  - Prettier formatting got its own commit.
+- Before green #12, Claude checked that the tiebreak test really fails without `_id` in the sort (`['SECOND', 'FIRST']`), so the test is not decorative.
