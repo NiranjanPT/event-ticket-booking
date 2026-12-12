@@ -31,5 +31,15 @@ export const createEventBodySchema = z.object(
   { error: 'must be a JSON object' },
 );
 
-// Any subset of the create fields, with the same rules. seatsAvailable is not one of them (D11).
-export const updateEventBodySchema = createEventBodySchema.omit({ seatsAvailable: true }).partial();
+// Any subset of the create fields, with the same rules. Seats change only through add-seats and
+// bookings (D11), so a seatsAvailable key is rejected rather than silently dropped like other
+// unknown keys: the admin would otherwise think the change was saved.
+export const updateEventBodySchema = createEventBodySchema
+  .omit({ seatsAvailable: true })
+  .partial()
+  .extend({
+    seatsAvailable: z.never({ error: 'cannot be changed here; use add-seats' }).optional(),
+  })
+  .refine((changes) => Object.keys(changes).length > 0, {
+    error: 'must include at least one field to update',
+  });
