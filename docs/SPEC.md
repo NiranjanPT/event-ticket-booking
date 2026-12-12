@@ -14,7 +14,7 @@ document, this file wins. A change to it is a `docs:` commit made before the cod
 | Dates | ISO-8601 strings in UTC (`2026-12-24T14:30:00.000Z`), stored as UTC. |
 | Ids | Responses use `id` (a string), never `_id`. |
 | "Started" | An event has started when `startsAt <= now`. An event starting exactly now counts as started. "Upcoming" means `startsAt > now`. |
-| Check order | Authentication (401), then role (403), then request validation (400), then existence (404), then state rules (409). The first failing check decides the response. |
+| Check order | Authentication (401), then role (403), then request validation (400), then existence (404), then state rules (409). The first failing check decides the response. A body that can't be read comes before all of them (A-24). |
 
 ## 2. Roles
 
@@ -25,7 +25,7 @@ document, this file wins. A change to it is a `docs:` commit made before the cod
 | admin | accounts with `role: "admin"` (created only by the seed script) | 401 `UNAUTHORIZED` | 403 `FORBIDDEN` |
 
 A token is invalid when it is missing, uses a scheme other than `Bearer` (the scheme name is matched case-insensitively), is malformed,
-has a bad signature, is signed with an algorithm other than HS256, or has expired.
+has a bad signature, is signed with an algorithm other than HS256, or has expired. A token is also invalid when its claims don't have the expected shape: `sub` must be a user id (24 hex characters) and `role` must be `user` or `admin`.
 
 ## 3. Endpoints
 
@@ -56,7 +56,7 @@ The brief defines 11 endpoints. `GET /api/health` is added for deployment health
 | register | `email` | valid email, trimmed and lowercased before it is stored or compared |
 | register | `password` | string, at least 8 characters and at most 72 bytes in UTF-8. bcrypt ignores every byte after the 72nd, so a longer password would be silently cut short. |
 | register | `role` | ignored if sent; every new account is `user` |
-| login | `email`, `password` | both required strings. A wrong password and an unknown email return the **same** 401 message. |
+| login | `email`, `password` | both required strings. A wrong password and an unknown email return the **same** 401 message, after the same bcrypt work (A-31). |
 | create event | `code` | string, trimmed, not empty, stored uppercased |
 | create event | `name`, `venue` | string, trimmed, not empty |
 | create event | `category` | one of `concert`, `conference`, `sports`, `theatre` |
@@ -193,12 +193,14 @@ interface Booking {
 | A-21 | Register returns `{ user }` without a token. The client logs in afterwards. | This keeps one place (login) that issues tokens. |
 | A-22 | A malformed id in a path (not an ObjectId) returns 404 `EVENT_NOT_FOUND` or `BOOKING_NOT_FOUND`, not 400. | To the client, an id that can't exist and an id that doesn't exist mean the same thing. |
 | A-23 | When book fails for several reasons at once, the order is: 400 invalid count, then 404 unknown event, then 409 started, then 409 not enough seats. For cancel, the order is 404, then 409 `ALREADY_CANCELLED`, then 409 `EVENT_ALREADY_STARTED`. | This makes responses deterministic and testable, and follows the check order in section 1. |
-| A-24 | A request body that isn't valid JSON returns 400 `VALIDATION_ERROR`. | It is a client error and must not surface as a 500. |
+| A-24 | A request body that isn't valid JSON returns 400 `VALIDATION_ERROR`. A body over 100 kB returns 413 `PAYLOAD_TOO_LARGE`. Any other body the server can't read (an unsupported charset or content encoding, an aborted upload) returns 400 `VALIDATION_ERROR` with the message "Request body could not be read". The body is read before any route runs, so these answers come before every other check, including 401. | They are client errors and must not surface as a 500. |
 | A-25 | Only the brief's 11 endpoints plus health. There is no `GET /api/events/:id`. | The admin edit form reuses the event already loaded in the list. No behaviour is added without a requirement. |
 | A-26 | A register password longer than 72 bytes in UTF-8 returns 400 `VALIDATION_ERROR` with `details.password`. | bcrypt uses only the first 72 bytes. Without the cap, two long passwords sharing those bytes would both log in. |
 | A-27 | Tokens are verified without a database lookup. A role change or a deleted account takes effect when the current token expires (at most 1 hour). | Roles change only through the seed script, so one lookup per request would buy little. The 1-hour lifetime bounds the delay. |
 | A-28 | Event lists (`GET /api/events` and search) are sorted by `startsAt` ascending, and events with the same `startsAt` by `id` ascending. | Without a tiebreak, MongoDB may return events that start at the same time in any order, so the list could change between requests and tests could not pin it. |
 | A-29 | `GET /api/bookings/me` is sorted by `bookedAt` descending, and bookings with the same `bookedAt` by `id` descending. | The same reason as A-28: without a tiebreak, bookings made at the same instant could come back in any order. |
+| A-30 | A booking's `event` summary shows the event's **current** `code`, `name`, `venue` and `startsAt`. Only the price is frozen at booking time (A-6). | The summary helps the user find the event, so it should match what the event page shows now. The price is part of what the user agreed to pay. |
+| A-31 | Login with an unknown email still runs one bcrypt comparison, against a dummy hash computed once with the same cost, before returning the same 401 `INVALID_CREDENTIALS`. | Without it, an unknown email answers measurably faster than a wrong password, so response times would reveal which emails have accounts. |
 
 ## 7. Errors
 
@@ -220,7 +222,7 @@ never a stack trace.
 
 | Code | HTTP | When |
 |---|---|---|
-| `VALIDATION_ERROR` | 400 | The body or query fails validation (including invalid JSON, a past `startsAt`, `seatsAvailable` in PUT, `from > to`, `minPrice > maxPrice`) |
+| `VALIDATION_ERROR` | 400 | The body or query fails validation (including invalid JSON or an unreadable body, a past `startsAt`, `seatsAvailable` in PUT, `from > to`, `minPrice > maxPrice`) |
 | `INVALID_TICKET_COUNT` | 400 | `tickets` is not a JSON integer of at least 1 |
 | `INVALID_SEAT_COUNT` | 400 | `seats` is not a JSON integer from 1 to 10 000 |
 | `UNAUTHORIZED` | 401 | A token is missing, malformed, badly signed or expired |
@@ -235,4 +237,5 @@ never a stack trace.
 | `EVENT_ALREADY_STARTED` | 409 | Book, cancel or add-seats when `startsAt <= now` |
 | `ALREADY_CANCELLED` | 409 | Cancelling a booking that is already cancelled |
 | `EVENT_HAS_BOOKINGS` | 409 | Deleting an event that has at least one confirmed booking |
+| `PAYLOAD_TOO_LARGE` | 413 | The request body is larger than 100 kB |
 | `INTERNAL_ERROR` | 500 | Any unexpected error |
