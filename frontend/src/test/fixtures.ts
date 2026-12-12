@@ -35,3 +35,18 @@ export function aBooking(overrides: Partial<Booking> = {}): Booking {
     ...overrides,
   }
 }
+
+function base64Url(text: string): string {
+  return btoa(text).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+}
+
+// A JWT-shaped string with the given payload. The signature is fake: the client never verifies
+// it, only reads `exp` (the API verifies every request).
+export function aTokenWithPayload(payload: object): string {
+  return [base64Url(JSON.stringify({ alg: 'HS256', typ: 'JWT' })), base64Url(JSON.stringify(payload)), 'fake-signature'].join('.')
+}
+
+// A token that expires at the given instant (an hour from the real clock by default).
+export function aToken({ expiresAt = new Date(Date.now() + 60 * 60 * 1000) }: { expiresAt?: Date } = {}): string {
+  return aTokenWithPayload({ sub: '665f1c2b9a1e4b00aaaaaaaa', role: 'user', exp: Math.floor(expiresAt.getTime() / 1000) })
+}
