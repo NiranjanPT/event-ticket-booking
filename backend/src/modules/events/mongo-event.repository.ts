@@ -1,8 +1,15 @@
-import { type HydratedDocument, isObjectIdOrHexString } from 'mongoose';
+import { type HydratedDocument, isObjectIdOrHexString, type QueryFilter } from 'mongoose';
+import { escapeRegex } from '../../shared/escape-regex';
 import { ConflictError } from '../../shared/errors';
 import { isDuplicateKeyError } from '../../shared/mongo-errors';
 import { type EventFields, EventModel } from './event.model';
-import type { Event, EventChanges, EventRepository, NewEvent } from './event.repository';
+import type {
+  Event,
+  EventChanges,
+  EventFilters,
+  EventRepository,
+  NewEvent,
+} from './event.repository';
 
 export function toEvent(doc: HydratedDocument<EventFields>): Event {
   return {
@@ -27,6 +34,19 @@ function toCodeConflict(error: unknown): unknown {
     : error;
 }
 
+// A case-insensitive partial match on the literal term, never on a pattern the user wrote.
+function containsText(term: string) {
+  return { $regex: escapeRegex(term), $options: 'i' };
+}
+
+// Every filter that was given narrows the query further (AND, A-14).
+function toQuery(after: Date, filters: EventFilters): QueryFilter<EventFields> {
+  const query: QueryFilter<EventFields> = { startsAt: { $gt: after } };
+  if (filters.name) query.name = containsText(filters.name);
+  if (filters.venue) query.venue = containsText(filters.venue);
+  return query;
+}
+
 export class MongoEventRepository implements EventRepository {
   async create(newEvent: NewEvent): Promise<Event> {
     try {
@@ -36,9 +56,9 @@ export class MongoEventRepository implements EventRepository {
     }
   }
 
-  async findUpcoming(after: Date): Promise<Event[]> {
+  async findUpcoming(after: Date, filters: EventFilters = {}): Promise<Event[]> {
     // _id breaks ties, so events starting at the same time always come back in one order (A-28).
-    const docs = await EventModel.find({ startsAt: { $gt: after } }).sort({ startsAt: 1, _id: 1 });
+    const docs = await EventModel.find(toQuery(after, filters)).sort({ startsAt: 1, _id: 1 });
     return docs.map(toEvent);
   }
 

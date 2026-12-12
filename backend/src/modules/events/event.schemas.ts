@@ -44,5 +44,12 @@ export const updateEventBodySchema = createEventBodySchema
     error: 'must include at least one field to update',
   });
 
-// The search filters arrive as query-string values.
-export const searchEventsQuerySchema = z.object({});
+// The cap keeps the regex built from the term small (A-14); trimming forgives a stray space.
+const searchTerm = () =>
+  z.string().trim().max(100, { error: 'must be at most 100 characters' }).optional();
+
+// The search filters arrive as query-string values. Unknown parameters are stripped.
+export const searchEventsQuerySchema = z.object({
+  name: searchTerm(),
+  venue: searchTerm(),
+});
