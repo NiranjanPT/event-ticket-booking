@@ -19,17 +19,20 @@ export function toEvent(doc: HydratedDocument<EventFields>): Event {
   };
 }
 
+// The unique index on code decides, not a lookup first: two simultaneous creates or edits can't
+// both pass it. The mapping lives here because only the repository knows MongoDB error codes (D5).
+function toCodeConflict(error: unknown): unknown {
+  return isDuplicateKeyError(error)
+    ? new ConflictError('EVENT_CODE_TAKEN', 'Event code is already in use')
+    : error;
+}
+
 export class MongoEventRepository implements EventRepository {
   async create(newEvent: NewEvent): Promise<Event> {
     try {
       return toEvent(await EventModel.create(newEvent));
     } catch (error) {
-      // The unique index decides, not a lookup first: two simultaneous creates can't both pass it.
-      // The mapping lives here because only the repository knows about MongoDB error codes (D5).
-      if (isDuplicateKeyError(error)) {
-        throw new ConflictError('EVENT_CODE_TAKEN', 'Event code is already in use');
-      }
-      throw error;
+      throw toCodeConflict(error);
     }
   }
 
@@ -46,11 +49,7 @@ export class MongoEventRepository implements EventRepository {
       const doc = await EventModel.findByIdAndUpdate(id, changes, { returnDocument: 'after' });
       return doc ? toEvent(doc) : null;
     } catch (error) {
-      // The same unique index guards updates: no lookup first, so two edits can't race past it.
-      if (isDuplicateKeyError(error)) {
-        throw new ConflictError('EVENT_CODE_TAKEN', 'Event code is already in use');
-      }
-      throw error;
+      throw toCodeConflict(error);
     }
   }
 }
