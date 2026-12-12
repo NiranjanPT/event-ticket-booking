@@ -9,5 +9,6 @@ export function createEventRouter(
   // Every events endpoint needs a signed-in caller (SPEC A-1), so the check sits on the router.
   router.use(authenticate);
   router.get('/', controller.list);
+  router.post('/', controller.create);
   return router;
 }

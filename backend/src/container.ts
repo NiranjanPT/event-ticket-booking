@@ -7,6 +7,8 @@ import { JwtTokenIssuer } from './modules/auth/jwt-token-issuer';
 import { JwtTokenVerifier } from './modules/auth/jwt-token-verifier';
 import { MongoUserRepository } from './modules/auth/mongo-user.repository';
 import { EventController } from './modules/events/event.controller';
+import { EventService } from './modules/events/event.service';
+import { MongoEventRepository } from './modules/events/mongo-event.repository';
 import type { Clock } from './shared/clock';
 
 export interface ContainerOptions {
@@ -33,9 +35,11 @@ export function buildContainer(options: ContainerOptions): Container {
     tokens: new JwtTokenIssuer(options.jwtSecret, options.jwtExpiresIn, clock),
   });
 
+  const eventService = new EventService({ events: new MongoEventRepository() });
+
   return {
     authController: new AuthController(authService),
-    eventController: new EventController(),
+    eventController: new EventController(eventService),
     authenticate: createAuthenticate(new JwtTokenVerifier(options.jwtSecret, clock)),
   };
 }
