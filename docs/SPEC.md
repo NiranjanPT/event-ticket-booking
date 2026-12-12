@@ -36,8 +36,8 @@ The brief defines 11 endpoints. `GET /api/health` is added for deployment health
 | 0 | GET | `/api/health` | public | none | 200 `{ "status": "ok" }` | none |
 | 1 | POST | `/api/auth/register` | public | `{ name, email, password }` | 201 `{ user: User }` | 400 `VALIDATION_ERROR`, 409 `EMAIL_TAKEN` |
 | 2 | POST | `/api/auth/login` | public | `{ email, password }` | 200 `{ token, user: User }` | 400 `VALIDATION_ERROR`, 401 `INVALID_CREDENTIALS` |
-| 3 | GET | `/api/events` | user | none | 200 `Event[]`, upcoming only, sorted by `startsAt` ascending | 401 `UNAUTHORIZED` |
-| 4 | GET | `/api/events/search` | user | query: `name, venue, category, from, to, minPrice, maxPrice` (all optional) | 200 `Event[]`, upcoming only, sorted by `startsAt` ascending | 400 `VALIDATION_ERROR`, 401 `UNAUTHORIZED` |
+| 3 | GET | `/api/events` | user | none | 200 `Event[]`, upcoming only, sorted by `startsAt` ascending, then `id` (A-28) | 401 `UNAUTHORIZED` |
+| 4 | GET | `/api/events/search` | user | query: `name, venue, category, from, to, minPrice, maxPrice` (all optional) | 200 `Event[]`, upcoming only, sorted by `startsAt` ascending, then `id` (A-28) | 400 `VALIDATION_ERROR`, 401 `UNAUTHORIZED` |
 | 5 | POST | `/api/events` | admin | `{ code, name, venue, category, startsAt, priceInPaise, seatsAvailable }` | 201 `Event` | 400 `VALIDATION_ERROR`, 401 `UNAUTHORIZED`, 403 `FORBIDDEN`, 409 `EVENT_CODE_TAKEN` |
 | 6 | PUT | `/api/events/:id` | admin | any subset of `{ code, name, venue, category, startsAt, priceInPaise }` | 200 `Event` | 400 `VALIDATION_ERROR`, 401 `UNAUTHORIZED`, 403 `FORBIDDEN`, 404 `EVENT_NOT_FOUND`, 409 `EVENT_CODE_TAKEN` |
 | 7 | DELETE | `/api/events/:id` | admin | none | 204, no body | 401 `UNAUTHORIZED`, 403 `FORBIDDEN`, 404 `EVENT_NOT_FOUND`, 409 `EVENT_HAS_BOOKINGS` |
@@ -196,6 +196,7 @@ interface Booking {
 | A-25 | Only the brief's 11 endpoints plus health. There is no `GET /api/events/:id`. | The admin edit form reuses the event already loaded in the list. No behaviour is added without a requirement. |
 | A-26 | A register password longer than 72 bytes in UTF-8 returns 400 `VALIDATION_ERROR` with `details.password`. | bcrypt uses only the first 72 bytes. Without the cap, two long passwords sharing those bytes would both log in. |
 | A-27 | Tokens are verified without a database lookup. A role change or a deleted account takes effect when the current token expires (at most 1 hour). | Roles change only through the seed script, so one lookup per request would buy little. The 1-hour lifetime bounds the delay. |
+| A-28 | Event lists (`GET /api/events` and search) are sorted by `startsAt` ascending, and events with the same `startsAt` by `id` ascending. | Without a tiebreak, MongoDB may return events that start at the same time in any order, so the list could change between requests and tests could not pin it. |
 
 ## 7. Errors
 
