@@ -278,3 +278,78 @@ describe('GET /api/events/search with several filters', () => {
     expect(namesOf(response)).toEqual(['Rock Match']);
   });
 });
+
+describe('GET /api/events/search query hygiene', () => {
+  beforeEach(async () => {
+    await createEvent({ name: 'Free', priceInPaise: 0 });
+    await createEvent({ name: 'Paid', priceInPaise: 49900 });
+    await createEvent({ name: 'Past', startsAt: new Date('2026-11-20T10:00:00.000Z') });
+  });
+
+  // HTML forms send every field, empty or not, so an empty value means "no filter" (SPEC 3.1).
+  it.each(['name', 'venue', 'category', 'from', 'to', 'minPrice', 'maxPrice'])(
+    'treats an empty %s as absent',
+    async (param) => {
+      const response = await search({ [param]: '' });
+
+      expect(response.status).toBe(200);
+      expect(namesOf(response)).toEqual(['Free', 'Paid']);
+    },
+  );
+
+  it('treats a whitespace-only name as absent', async () => {
+    const response = await search({ name: '   ' });
+
+    expect(response.status).toBe(200);
+    expect(namesOf(response)).toEqual(['Free', 'Paid']);
+  });
+
+  // Unlike an empty value, 0 is a real bound.
+  it('treats maxPrice 0 as a bound, not as absent', async () => {
+    const response = await search({ maxPrice: '0' });
+
+    expect(response.status).toBe(200);
+    expect(namesOf(response)).toEqual(['Free']);
+  });
+
+  it('ignores unknown parameters', async () => {
+    const response = await search({ sponsor: 'Acme', seatsAvailable: '5' });
+
+    expect(response.status).toBe(200);
+    expect(namesOf(response)).toEqual(['Free', 'Paid']);
+  });
+
+  // Express's query parser turns a repeated key into an array.
+  it.each<[string, [string, string][]]>([
+    [
+      'name',
+      [
+        ['name', 'a'],
+        ['name', 'b'],
+      ],
+    ],
+    [
+      'category',
+      [
+        ['category', 'concert'],
+        ['category', 'sports'],
+      ],
+    ],
+    [
+      'minPrice',
+      [
+        ['minPrice', '1'],
+        ['minPrice', '2'],
+      ],
+    ],
+  ])('returns 400 VALIDATION_ERROR when %s is given twice', async (param, pairs) => {
+    const response = await search(pairs);
+
+    expect(response.status).toBe(400);
+    expect(response.body.error).toEqual({
+      code: 'VALIDATION_ERROR',
+      message: 'Request validation failed',
+      details: { [param]: 'must be given at most once' },
+    });
+  });
+});
