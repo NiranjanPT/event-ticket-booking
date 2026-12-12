@@ -114,4 +114,21 @@ export class MongoEventRepository implements EventRepository {
     );
     return doc ? toEvent(doc) : null;
   }
+
+  async addSeats(
+    id: string,
+    seats: number,
+    now: Date,
+    tx?: Transaction,
+  ): Promise<Event | null> {
+    if (!isObjectIdOrHexString(id)) return null;
+    // $inc on the stored value, never a read followed by a write, so concurrent additions all count.
+    // Mongoose runs no model validators on $inc: the callers' seat rules are the guard.
+    const doc = await EventModel.findOneAndUpdate(
+      { _id: id, startsAt: { $gt: now } },
+      { $inc: { seatsAvailable: seats } },
+      { returnDocument: 'after', session: sessionOf(tx) },
+    );
+    return doc ? toEvent(doc) : null;
+  }
 }

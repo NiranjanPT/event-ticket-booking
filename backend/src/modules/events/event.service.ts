@@ -42,6 +42,14 @@ export class EventService {
     return updated;
   }
 
+  async addSeats(id: string, seats: number): Promise<Event> {
+    const updated = await this.deps.events.addSeats(id, seats, this.deps.clock.now());
+    if (!updated) {
+      throw new NotFoundError('EVENT_NOT_FOUND', 'Event not found');
+    }
+    return updated;
+  }
+
   // An event that has already started could never be booked (A-3). Starting exactly now counts
   // as started (SPEC section 1), hence <=.
   private assertInFuture(startsAt: Date): void {

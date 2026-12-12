@@ -46,4 +46,7 @@ export interface EventRepository {
   // Takes the seats only if the event exists, has at least that many left and starts after now,
   // all in one atomic update (D2). Returns the updated event, or null when any condition fails.
   reserveSeats(id: string, tickets: number, now: Date, tx?: Transaction): Promise<Event | null>;
+  // Adds the seats only if the event exists and starts after now, in one atomic update. Returns
+  // the updated event, or null when either condition fails.
+  addSeats(id: string, seats: number, now: Date, tx?: Transaction): Promise<Event | null>;
 }
