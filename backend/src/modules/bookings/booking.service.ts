@@ -1,5 +1,5 @@
 import type { Clock } from '../../shared/clock';
-import { ConflictError, NotFoundError, ValidationError } from '../../shared/errors';
+import { type AppError, ConflictError, NotFoundError, ValidationError } from '../../shared/errors';
 import type { EventRepository } from '../events/event.repository';
 import type { Booking, BookingRepository } from './booking.repository';
 import { INVALID_TICKET_COUNT, TICKETS_RULE } from './booking.schemas';
@@ -31,18 +31,13 @@ export class BookingService {
 
   async book({ userId, eventId, tickets }: BookingRequest): Promise<Booking> {
     assertValidTicketCount(tickets);
-    const event = await this.deps.events.findById(eventId);
+    const now = this.deps.clock.now();
+    // Checking and taking the seats is one atomic update, never a read followed by a write (D2):
+    // with a separate read, concurrent requests all see the same seats and oversell.
+    const event = await this.deps.events.reserveSeats(eventId, tickets, now);
     if (!event) {
-      throw new NotFoundError('EVENT_NOT_FOUND', 'Event not found');
+      throw await this.refusalFor(eventId, now);
     }
-    // BR-3. Starting exactly now counts as started (SPEC section 1), hence <=.
-    if (event.startsAt.getTime() <= this.deps.clock.now().getTime()) {
-      throw new ConflictError('EVENT_ALREADY_STARTED', 'Event has already started');
-    }
-    if (event.seatsAvailable < tickets) {
-      throw new ConflictError('NOT_ENOUGH_SEATS', 'Not enough seats available');
-    }
-    await this.deps.events.saveSeatsAvailable(eventId, event.seatsAvailable - tickets);
     return this.deps.bookings.create({
       userId,
       event: {
@@ -53,10 +48,25 @@ export class BookingService {
         startsAt: event.startsAt,
       },
       tickets,
+      // From the document the update returned: the price at the moment the seats were taken (BR-4).
       unitPriceInPaise: event.priceInPaise,
       totalPriceInPaise: event.priceInPaise * tickets,
       status: 'confirmed',
-      bookedAt: this.deps.clock.now(),
+      bookedAt: now,
     });
+  }
+
+  // The update matched nothing, so nothing was written. One read picks the error, in the order of
+  // A-23. It only explains the refusal; no write ever depends on it.
+  private async refusalFor(eventId: string, now: Date): Promise<AppError> {
+    const event = await this.deps.events.findById(eventId);
+    if (!event) {
+      return new NotFoundError('EVENT_NOT_FOUND', 'Event not found');
+    }
+    // BR-3. Starting exactly now counts as started (SPEC section 1), hence <=.
+    if (event.startsAt.getTime() <= now.getTime()) {
+      return new ConflictError('EVENT_ALREADY_STARTED', 'Event has already started');
+    }
+    return new ConflictError('NOT_ENOUGH_SEATS', 'Not enough seats available');
   }
 }

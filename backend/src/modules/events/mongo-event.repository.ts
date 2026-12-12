@@ -96,7 +96,15 @@ export class MongoEventRepository implements EventRepository {
     return doc ? toEvent(doc) : null;
   }
 
-  async saveSeatsAvailable(id: string, seats: number): Promise<void> {
-    await EventModel.updateOne({ _id: id }, { $set: { seatsAvailable: seats } });
+  async reserveSeats(id: string, tickets: number, now: Date): Promise<Event | null> {
+    if (!isObjectIdOrHexString(id)) return null;
+    // The conditions and the decrement are one operation on one document, so MongoDB applies
+    // concurrent bookings one after another: once the seats run out, the filter matches nothing.
+    const doc = await EventModel.findOneAndUpdate(
+      { _id: id, seatsAvailable: { $gte: tickets }, startsAt: { $gt: now } },
+      { $inc: { seatsAvailable: -tickets } },
+      { returnDocument: 'after' },
+    );
+    return doc ? toEvent(doc) : null;
   }
 }

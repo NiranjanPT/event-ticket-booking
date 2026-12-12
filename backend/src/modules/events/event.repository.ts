@@ -41,5 +41,7 @@ export interface EventRepository {
   update(id: string, changes: EventChanges): Promise<Event | null>;
   // The event, or null when no event has this id.
   findById(id: string): Promise<Event | null>;
-  saveSeatsAvailable(id: string, seats: number): Promise<void>;
+  // Takes the seats only if the event exists, has at least that many left and starts after now,
+  // all in one atomic update (D2). Returns the updated event, or null when any condition fails.
+  reserveSeats(id: string, tickets: number, now: Date): Promise<Event | null>;
 }

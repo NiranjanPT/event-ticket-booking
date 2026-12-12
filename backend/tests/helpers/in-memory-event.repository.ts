@@ -53,8 +53,17 @@ export class InMemoryEventRepository implements EventRepository {
     return this.saved.find((event) => event.id === id) ?? null;
   }
 
-  async saveSeatsAvailable(id: string, seats: number): Promise<void> {
-    const index = this.saved.findIndex((event) => event.id === id);
-    this.saved[index] = { ...this.saved[index], seatsAvailable: seats };
+  // The same conditions as the Mongo update; the fake has no concurrency to worry about.
+  async reserveSeats(id: string, tickets: number, now: Date): Promise<Event | null> {
+    const index = this.saved.findIndex(
+      (event) => event.id === id && event.seatsAvailable >= tickets && event.startsAt > now,
+    );
+    if (index === -1) return null;
+    const reserved = {
+      ...this.saved[index],
+      seatsAvailable: this.saved[index].seatsAvailable - tickets,
+    };
+    this.saved[index] = reserved;
+    return reserved;
   }
 }
