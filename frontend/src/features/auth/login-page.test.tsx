@@ -1,12 +1,13 @@
 import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import { aToken, aUser } from '../../test/fixtures'
 import { server } from '../../test/msw-server'
 import { API, recordRequests } from '../../test/record-requests'
 import { renderApp } from '../../test/render-app'
 import { sessionStore } from './session-store'
+import { stubEmptyPages } from '../../test/api-handlers'
 
 const token = aToken()
 const user = aUser()
@@ -16,6 +17,11 @@ async function fillAndSubmit(email = 'asha@example.com', password = 'secret-pass
   await userEvent.type(screen.getByLabelText('Password'), password)
   await userEvent.click(screen.getByRole('button', { name: 'Log in' }))
 }
+
+// The pages these tests land on load data; answer with nothing.
+beforeEach(() => {
+  stubEmptyPages()
+})
 
 describe('LoginPage', () => {
   it('has labelled email and password inputs and a link to create an account', () => {

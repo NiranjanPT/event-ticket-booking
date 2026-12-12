@@ -1,8 +1,9 @@
 import { act, screen } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import { sessionStore } from '../features/auth/session-store'
 import { aSession, anAdmin, aUser } from '../test/fixtures'
 import { renderApp } from '../test/render-app'
+import { stubEmptyPages } from '../test/api-handlers'
 
 const PAGE_HEADINGS = {
   login: 'Log in',
@@ -15,6 +16,11 @@ const PAGE_HEADINGS = {
 function expectPage(page: keyof typeof PAGE_HEADINGS) {
   expect(screen.getByRole('heading', { level: 1, name: PAGE_HEADINGS[page] })).toBeInTheDocument()
 }
+
+// The pages these tests land on load data; answer with nothing.
+beforeEach(() => {
+  stubEmptyPages()
+})
 
 describe('routes', () => {
   describe('logged out', () => {

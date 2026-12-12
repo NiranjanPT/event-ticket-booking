@@ -1,13 +1,19 @@
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import { sessionStore } from '../features/auth/session-store'
 import { aSession, anAdmin, aUser } from '../test/fixtures'
 import { renderApp } from '../test/render-app'
+import { stubEmptyPages } from '../test/api-handlers'
 
 function navigation() {
   return screen.getByRole('navigation', { name: 'Main' })
 }
+
+// The pages these tests land on load data; answer with nothing.
+beforeEach(() => {
+  stubEmptyPages()
+})
 
 describe('Layout navbar', () => {
   it("shows a user the Events and My Bookings links and their name, but no Admin link", () => {
