@@ -1,20 +1,20 @@
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { Event } from '../../api/types'
-import { stubEndpoint } from '../../test/api-handlers'
-import { aSession, anEvent } from '../../test/fixtures'
+import { errorBody, stubEndpoint } from '../../test/api-handlers'
+import { aBooking, aSession, anEvent } from '../../test/fixtures'
 import { renderApp } from '../../test/render-app'
 
 const JAZZ = anEvent({ id: 'e1', name: 'Monsoon Jazz Night', startsAt: '2030-01-10T14:00:00.000Z', seatsAvailable: 3, priceInPaise: 149900 })
 
 async function openDialog(event: Event = JAZZ) {
-  stubEndpoint('get', '/api/events', [event])
+  const listCalls = stubEndpoint('get', '/api/events', [event])
   renderApp({ session: aSession() })
   const card = await screen.findByRole('article', { name: event.name })
   const bookButton = within(card).getByRole('button', { name: 'Book' })
   await userEvent.click(bookButton)
-  return { dialog: screen.getByRole('dialog', { name: `Book ${event.name}` }), bookButton }
+  return { dialog: screen.getByRole('dialog', { name: `Book ${event.name}` }), bookButton, listCalls }
 }
 
 describe('BookDialog', () => {
@@ -84,6 +84,50 @@ describe('BookDialog', () => {
       expect(within(dialog).getByTestId('total')).toHaveTextContent('₹1,499.00')
       await userEvent.click(within(dialog).getByRole('button', { name: 'More tickets' }))
       expect(within(dialog).getByTestId('total')).toHaveTextContent('₹2,998.00')
+    })
+  })
+
+  describe('confirming', () => {
+    it('books the chosen count, closes, says so and reloads the events', async () => {
+      const bookCalls = stubEndpoint('post', '/api/events/e1/book', aBooking({ tickets: 2 }), 201)
+      const { dialog, listCalls } = await openDialog()
+
+      await userEvent.click(within(dialog).getByRole('button', { name: 'More tickets' }))
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Confirm booking' }))
+
+      expect(await screen.findByText('Booked 2 tickets for Monsoon Jazz Night')).toBeInTheDocument()
+      expect(bookCalls.map((call) => call.body)).toEqual([{ tickets: 2 }])
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+      await vi.waitFor(() => expect(listCalls).toHaveLength(2))
+    })
+
+    it.each([
+      ['NOT_ENOUGH_SEATS', 'Not enough seats available'],
+      ['EVENT_ALREADY_STARTED', 'This event has already started'],
+    ])('shows a 409 %s in the dialog and reloads the events', async (code, message) => {
+      stubEndpoint('post', '/api/events/e1/book', errorBody(code, message), 409)
+      const { dialog, listCalls } = await openDialog()
+
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Confirm booking' }))
+
+      expect(await within(dialog).findByRole('alert')).toHaveTextContent(message)
+      expect(screen.getByRole('dialog')).toBeInTheDocument()
+      await vi.waitFor(() => expect(listCalls).toHaveLength(2))
+    })
+
+    it('shows a ticket-count error under the stepper', async () => {
+      stubEndpoint(
+        'post',
+        '/api/events/e1/book',
+        errorBody('INVALID_TICKET_COUNT', 'Ticket count must be a positive integer', { tickets: 'must be an integer of at least 1' }),
+        400,
+      )
+      const { dialog } = await openDialog()
+
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Confirm booking' }))
+
+      expect(await within(dialog).findByText('must be an integer of at least 1')).toBeInTheDocument()
+      expect(within(dialog).getByLabelText('Tickets')).toHaveAccessibleDescription('must be an integer of at least 1')
     })
   })
 })
