@@ -140,4 +140,39 @@ describe('BookingService.book', () => {
       expect(bookings.saved).toEqual([]);
     },
   );
+
+  it.each([
+    ['6 tickets for 5 seats', 5, 6],
+    ['1 ticket for a sold-out event', 0, 1],
+  ])(
+    'throws NOT_ENOUGH_SEATS for %s and changes nothing',
+    async (_case, seatsAvailable, tickets) => {
+      const event = await givenEvent({ seatsAvailable });
+
+      const booking = service.book({ userId: 'user-1', eventId: event.id, tickets });
+
+      await expect(booking).rejects.toThrow(ConflictError);
+      await expect(booking).rejects.toMatchObject({ code: 'NOT_ENOUGH_SEATS' });
+      expect(seatsOf(event)).toBe(seatsAvailable);
+      expect(bookings.saved).toEqual([]);
+    },
+  );
+
+  it('books every remaining seat', async () => {
+    const event = await givenEvent({ seatsAvailable: 5 });
+
+    await service.book({ userId: 'user-1', eventId: event.id, tickets: 5 });
+
+    expect(seatsOf(event)).toBe(0);
+    expect(bookings.saved).toHaveLength(1);
+  });
+
+  // A-23: when several rules fail at once, "started" is reported before "not enough seats".
+  it('reports EVENT_ALREADY_STARTED before NOT_ENOUGH_SEATS', async () => {
+    const event = await givenEvent({ startsAt: new Date(NOW), seatsAvailable: 0 });
+
+    const booking = service.book({ userId: 'user-1', eventId: event.id, tickets: 1 });
+
+    await expect(booking).rejects.toMatchObject({ code: 'EVENT_ALREADY_STARTED' });
+  });
 });
