@@ -91,4 +91,10 @@ export class MongoBookingRepository implements BookingRepository {
     );
     return doc ? toRecord(doc) : null;
   }
+
+  async findOwned(id: string, userId: string): Promise<BookingRecord | null> {
+    if (!isObjectIdOrHexString(id)) return null;
+    const doc = await BookingModel.findOne({ _id: id, user: userId });
+    return doc ? toRecord(doc) : null;
+  }
 }

@@ -50,4 +50,6 @@ export interface BookingRepository {
   // Cancels the user's booking only if it is still confirmed, in one conditional update (D3).
   // Returns the cancelled booking, or null when this user has no confirmed booking with this id.
   cancel(id: string, userId: string, at: Date, tx?: Transaction): Promise<BookingRecord | null>;
+  // The user's booking with this id in any status, or null when this user has none.
+  findOwned(id: string, userId: string): Promise<BookingRecord | null>;
 }

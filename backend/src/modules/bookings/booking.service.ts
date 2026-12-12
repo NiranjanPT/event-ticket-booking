@@ -71,13 +71,24 @@ export class BookingService {
     const now = this.deps.clock.now();
     const record = await this.deps.bookings.cancel(bookingId, userId, now);
     if (!record) {
-      // Another user's booking is reported as missing, so its id is never confirmed (A-10).
-      throw new NotFoundError('BOOKING_NOT_FOUND', 'Booking not found');
+      throw await this.cancelRefusalFor(bookingId, userId);
     }
     // BR-5: the tickets go back to the event's seats.
     const event = await this.deps.events.addSeats(record.eventId, record.tickets, now);
     const { eventId: _eventId, ...booking } = record;
     return { ...booking, event: event && toEventSummary(event) };
+  }
+
+  // The update matched nothing, so nothing was written. One read picks the error, in the order of
+  // A-23. It only explains the refusal; no write ever depends on it.
+  private async cancelRefusalFor(bookingId: string, userId: string): Promise<AppError> {
+    const owned = await this.deps.bookings.findOwned(bookingId, userId);
+    if (!owned) {
+      // Another user's booking is reported as missing, so its id is never confirmed (A-10).
+      return new NotFoundError('BOOKING_NOT_FOUND', 'Booking not found');
+    }
+    // The caller owns it, so the update failed because it is no longer confirmed (A-11).
+    return new ConflictError('ALREADY_CANCELLED', 'Booking is already cancelled');
   }
 
   // The caller's own bookings only: the user id comes from the token, never from the request.
