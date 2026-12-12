@@ -16,7 +16,8 @@ export interface EventFields {
 
 const eventSchema = new Schema<EventFields>(
   {
-    code: { type: String, required: true },
+    // trim + uppercase repeat the zod normalisation for writes that bypass the API (seed, factories).
+    code: { type: String, required: true, trim: true, uppercase: true },
     name: { type: String, required: true },
     venue: { type: String, required: true },
     category: { type: String, required: true },
