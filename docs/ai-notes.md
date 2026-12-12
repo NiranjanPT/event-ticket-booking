@@ -114,3 +114,18 @@ A running log, by phase, of where AI output was corrected, rejected or challenge
 - **Claude's slip, caught before a commit:** an apostrophe in a comment inside an inline shell script broke the quoting during M1's green. The red
   commit had already landed. Claude checked that the working tree was clean and wrote the model file with the editor instead.
 - Claude dropped the `tx` parameter it had planned for `findById`, because no test needed the diagnosis read to be transactional. The handoff records the change.
+
+## P8
+- Before writing any code, Claude asked three questions: one or two layers for the seat rule, where the cancel concurrency test goes in the history,
+  and whether `seats` needs an upper bound. Niranjan chose two layers and the endpoint's red, and **rejected Claude's recommendation of no cap**.
+  `seats` is now capped per request.
+- **Niranjan changed the plan at approval:** the cap is **10 000**, not the 100 000 Claude proposed. The optional bookings index (E1) is included.
+  Every red is shown before its commit, especially C6 and D4, and work stops if D4 doesn't behave as predicted with the transaction. Claude showed every
+  red. D4 behaved as predicted (409, check called twice).
+- **Claude's slip:** A1's green was committed in the same shell command as the Prettier check, so it went in with two badly formatted files. It was fixed
+  in a separate `chore` commit (0fe5a47), not amended, and Prettier has run before every commit since.
+- **Claude's slip:** the D0 refactor message says "six constructions", but there were seven. The code is right, and the handoff records it.
+- Claude regrouped the cancel unit steps from the plan (the 404 cases moved into C1's red) rather than write a red that would already pass. It also added
+  one unplanned refactor that makes `tx` required in `ConfirmedBookingCheck`. Both are recorded in the handoff.
+- `npx vitest` run directly hit the D21 drive-letter problem (every file collected 0 tests) while Claude counted tests for the handoff. The counts were
+  taken again through `npm test`.
