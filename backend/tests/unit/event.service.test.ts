@@ -197,6 +197,38 @@ describe('EventService.addSeats', () => {
     ]);
   });
 
+  // Mongoose runs no validators on $inc, so the service refuses a bad count itself, also from a
+  // caller that bypasses the types (hence the casts). The cap keeps seats far from unsafe integers (A-12).
+  it.each<[string, unknown]>([
+    ['0', 0],
+    ['-1', -1],
+    ['2.5', 2.5],
+    ['the string "2"', '2'],
+    ['null', null],
+    ['undefined', undefined],
+    ['10001 (above the cap)', 10001],
+  ])(
+    'rejects %s seats with INVALID_SEAT_COUNT without calling the repository',
+    async (_case, seats) => {
+      const stored = await events.create({ ...rockNight, seatsAvailable: 5 });
+
+      const adding = service.addSeats(stored.id, seats as number);
+
+      await expect(adding).rejects.toThrow(ValidationError);
+      await expect(adding).rejects.toMatchObject({ code: 'INVALID_SEAT_COUNT' });
+      expect(events.addSeatsCalls).toEqual([]);
+      expect(events.saved[0].seatsAvailable).toBe(5);
+    },
+  );
+
+  it('accepts 10000 seats, the cap', async () => {
+    const stored = await events.create({ ...rockNight, seatsAvailable: 5 });
+
+    const updated = await service.addSeats(stored.id, 10000);
+
+    expect(updated.seatsAvailable).toBe(10005);
+  });
+
   it('throws NotFoundError EVENT_NOT_FOUND when no event has the id', async () => {
     const adding = service.addSeats('missing', 3);
 
