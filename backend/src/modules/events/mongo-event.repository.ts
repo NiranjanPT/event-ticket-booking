@@ -1,4 +1,4 @@
-import type { HydratedDocument } from 'mongoose';
+import { type HydratedDocument, isObjectIdOrHexString } from 'mongoose';
 import { ConflictError } from '../../shared/errors';
 import { isDuplicateKeyError } from '../../shared/mongo-errors';
 import { type EventFields, EventModel } from './event.model';
@@ -40,6 +40,8 @@ export class MongoEventRepository implements EventRepository {
   }
 
   async update(id: string, changes: EventChanges): Promise<Event | null> {
+    // A malformed id can match no event; checking first avoids Mongoose's CastError (A-22).
+    if (!isObjectIdOrHexString(id)) return null;
     const doc = await EventModel.findByIdAndUpdate(id, changes, { returnDocument: 'after' });
     return doc ? toEvent(doc) : null;
   }
