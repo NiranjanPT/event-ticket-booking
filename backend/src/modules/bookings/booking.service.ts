@@ -42,6 +42,9 @@ export class BookingService {
     if (event.startsAt.getTime() <= this.deps.clock.now().getTime()) {
       throw new ConflictError('EVENT_ALREADY_STARTED', 'Event has already started');
     }
+    if (event.seatsAvailable < tickets) {
+      throw new ConflictError('NOT_ENOUGH_SEATS', 'Not enough seats available');
+    }
     await this.deps.events.saveSeatsAvailable(eventId, event.seatsAvailable - tickets);
     return this.deps.bookings.create({
       userId,
