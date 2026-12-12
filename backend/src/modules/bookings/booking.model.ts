@@ -34,4 +34,8 @@ const bookingSchema = new Schema<BookingFields>({
   cancelledAt: { type: Date, default: null },
 });
 
+// Deleting an event checks for its confirmed bookings inside a transaction (A-13); this index
+// keeps that check from reading every booking.
+bookingSchema.index({ event: 1, status: 1 });
+
 export const BookingModel = model<BookingFields>('Booking', bookingSchema);
