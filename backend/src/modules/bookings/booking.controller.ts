@@ -1,7 +1,7 @@
 import type { Request, Response } from 'express';
 import { parseOrThrow } from '../../shared/validation';
 import { authenticatedUser } from '../auth/auth.middleware';
-import { bookTicketsBodySchema } from './booking.schemas';
+import { bookTicketsBodySchema, INVALID_TICKET_COUNT } from './booking.schemas';
 import type { BookingService } from './booking.service';
 
 // Translates HTTP to service calls and back; no business rules live here (D4).
@@ -11,7 +11,7 @@ export class BookingController {
   // Arrow properties keep `this` bound when Express calls the handler on its own.
   book = async (req: Request<{ id: string }>, res: Response): Promise<void> => {
     const caller = authenticatedUser(req);
-    const { tickets } = parseOrThrow(bookTicketsBodySchema, req.body);
+    const { tickets } = parseOrThrow(bookTicketsBodySchema, req.body, INVALID_TICKET_COUNT);
     const booking = await this.bookingService.book({
       userId: caller.id,
       eventId: req.params.id,

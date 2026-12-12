@@ -2,6 +2,7 @@ import type { Clock } from '../../shared/clock';
 import { ConflictError, NotFoundError, ValidationError } from '../../shared/errors';
 import type { EventRepository } from '../events/event.repository';
 import type { Booking, BookingRepository } from './booking.repository';
+import { INVALID_TICKET_COUNT, TICKETS_RULE } from './booking.schemas';
 
 export interface BookingServiceDeps {
   events: EventRepository;
@@ -19,13 +20,9 @@ export interface BookingRequest {
 // caller that bypasses the types is refused as well.
 function assertValidTicketCount(tickets: number): void {
   if (!Number.isInteger(tickets) || tickets < 1) {
-    throw new ValidationError(
-      'INVALID_TICKET_COUNT',
-      'Tickets must be a whole number of at least 1',
-      {
-        tickets: 'must be an integer of at least 1',
-      },
-    );
+    throw new ValidationError(INVALID_TICKET_COUNT.code, INVALID_TICKET_COUNT.message, {
+      tickets: TICKETS_RULE,
+    });
   }
 }
 

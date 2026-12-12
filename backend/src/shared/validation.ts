@@ -12,17 +12,26 @@ function toDetails(issues: z.ZodError['issues']): ErrorDetails {
   return details;
 }
 
+// The code and message a failed parse answers with. Most bodies use the generic pair; an endpoint
+// with its own error code in the SPEC (INVALID_TICKET_COUNT) passes that instead.
+export interface ParseFailure {
+  code: string;
+  message: string;
+}
+
+const REQUEST_VALIDATION_FAILED: ParseFailure = {
+  code: 'VALIDATION_ERROR',
+  message: 'Request validation failed',
+};
+
 export function parseOrThrow<Schema extends z.ZodType>(
   schema: Schema,
   input: unknown,
+  failure: ParseFailure = REQUEST_VALIDATION_FAILED,
 ): z.output<Schema> {
   const result = schema.safeParse(input);
   if (!result.success) {
-    throw new ValidationError(
-      'VALIDATION_ERROR',
-      'Request validation failed',
-      toDetails(result.error.issues),
-    );
+    throw new ValidationError(failure.code, failure.message, toDetails(result.error.issues));
   }
   return result.data;
 }
