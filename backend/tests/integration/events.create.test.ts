@@ -73,6 +73,15 @@ describe('POST /api/events as an admin', () => {
     });
   });
 
+  it('trims and uppercases the code before storing it', async () => {
+    const response = await createEventAs('admin', { ...rockNight, code: '  rock24 ' });
+
+    expect(response.status).toBe(201);
+    expect(response.body.code).toBe('ROCK24');
+    const stored = await findStoredEvents();
+    expect(stored[0]?.code).toBe('ROCK24');
+  });
+
   it('accepts a startsAt with a time-zone offset and returns it in UTC', async () => {
     const response = await createEventAs('admin', {
       ...rockNight,
