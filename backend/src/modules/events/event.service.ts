@@ -15,6 +15,10 @@ export class EventService {
     return this.deps.events.create(newEvent);
   }
 
+  listUpcoming(): Promise<Event[]> {
+    return this.deps.events.findUpcoming(this.deps.clock.now());
+  }
+
   // An event that has already started could never be booked (A-3). Starting exactly now counts
   // as started (SPEC section 1), hence <=.
   private assertInFuture(startsAt: Date): void {

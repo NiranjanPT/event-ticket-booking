@@ -32,4 +32,9 @@ export class MongoEventRepository implements EventRepository {
       throw error;
     }
   }
+
+  async findUpcoming(after: Date): Promise<Event[]> {
+    const docs = await EventModel.find({ startsAt: { $gt: after } });
+    return docs.map(toEvent);
+  }
 }
