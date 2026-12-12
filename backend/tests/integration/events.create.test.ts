@@ -143,6 +143,21 @@ describe('POST /api/events with an invalid body', () => {
     expect(await findStoredEvents()).toHaveLength(0);
   });
 
+  // "Now" is the app's FakeClock, so this test does not depend on the real date (A-3, D5).
+  it('returns 400 VALIDATION_ERROR when startsAt is not in the future', async () => {
+    const response = await createEventAs('admin', { ...rockNight, startsAt: NOW });
+
+    expect(response.status).toBe(400);
+    expect(response.body).toEqual({
+      error: {
+        code: 'VALIDATION_ERROR',
+        message: 'Request validation failed',
+        details: { startsAt: 'must be in the future' },
+      },
+    });
+    expect(await findStoredEvents()).toHaveLength(0);
+  });
+
   it('returns 400 VALIDATION_ERROR when there is no body at all', async () => {
     const response = await request(app)
       .post('/api/events')
