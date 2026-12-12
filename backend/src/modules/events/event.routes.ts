@@ -10,6 +10,8 @@ export function createEventRouter(
   // Every events endpoint needs a signed-in caller (SPEC A-1), so the check sits on the router.
   router.use(authenticate);
   router.get('/', controller.list);
+  // Before any /:id route, so 'search' is never read as an event id (SPEC section 3).
+  router.get('/search', controller.search);
   router.post('/', requireAdmin, controller.create);
   router.put('/:id', requireAdmin, controller.update);
   return router;

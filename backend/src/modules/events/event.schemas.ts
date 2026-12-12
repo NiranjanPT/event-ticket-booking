@@ -43,3 +43,6 @@ export const updateEventBodySchema = createEventBodySchema
   .refine((changes) => Object.keys(changes).length > 0, {
     error: 'must include at least one field to update',
   });
+
+// The search filters arrive as query-string values.
+export const searchEventsQuerySchema = z.object({});

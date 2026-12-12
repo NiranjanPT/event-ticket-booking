@@ -1,6 +1,10 @@
 import type { Request, Response } from 'express';
 import { parseOrThrow } from '../../shared/validation';
-import { createEventBodySchema, updateEventBodySchema } from './event.schemas';
+import {
+  createEventBodySchema,
+  searchEventsQuerySchema,
+  updateEventBodySchema,
+} from './event.schemas';
 import type { EventService } from './event.service';
 
 // Translates HTTP to service calls and back; no business rules live here (D4).
@@ -10,6 +14,12 @@ export class EventController {
   // Arrow properties keep `this` bound when Express calls the handler on its own.
   list = async (_req: Request, res: Response): Promise<void> => {
     const events = await this.eventService.listUpcoming();
+    res.status(200).json(events);
+  };
+
+  search = async (req: Request, res: Response): Promise<void> => {
+    const filters = parseOrThrow(searchEventsQuerySchema, req.query);
+    const events = await this.eventService.search(filters);
     res.status(200).json(events);
   };
 
