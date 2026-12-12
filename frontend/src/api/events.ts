@@ -5,9 +5,18 @@ export function listEvents(): Promise<Event[]> {
   return apiRequest('/api/events')
 }
 
+// Only filters that are set go into the query. Prices stay integer paise (D6); 0 is a real bound.
+// URLSearchParams encodes "+" in an offset as %2B, which the API requires (SPEC 3.1).
+function searchQuery(filters: EventFilters): URLSearchParams {
+  const query = new URLSearchParams()
+  for (const [key, value] of Object.entries(filters)) {
+    if (value !== undefined && value !== '') query.set(key, String(value))
+  }
+  return query
+}
+
 export function searchEvents(filters: EventFilters): Promise<Event[]> {
-  const query = new URLSearchParams(filters as Record<string, string>)
-  return apiRequest(`/api/events/search?${query}`)
+  return apiRequest(`/api/events/search?${searchQuery(filters)}`)
 }
 
 export function createEvent(event: NewEvent): Promise<Event> {
