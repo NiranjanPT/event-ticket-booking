@@ -293,3 +293,46 @@ describe('PUT /api/events/:id and the start time', () => {
     expect(response.body.error.details).toEqual({ startsAt: 'must be in the future' });
   });
 });
+
+describe('PUT /api/events/:id with a code', () => {
+  it.each([
+    ['the same code', 'TAKEN1'],
+    ['the code in another case', 'taken1'],
+    ['the code with padding', '  Taken1 '],
+  ])(
+    "returns 409 EVENT_CODE_TAKEN for another event's code: %s, and changes nothing",
+    async (_case, code) => {
+      await createEvent({ code: 'TAKEN1' });
+      const event = await createEvent({ code: 'MINE1' });
+
+      const response = await updateEventAs('admin', event.id, { code });
+
+      expect(response.status).toBe(409);
+      expect(response.body.error).toEqual({
+        code: 'EVENT_CODE_TAKEN',
+        message: 'Event code is already in use',
+      });
+      expect(await findStoredEvent(event.id)).toMatchObject({ code: 'MINE1' });
+    },
+  );
+
+  // Its own code is not a conflict, in any case (BR-1).
+  it('keeps its own code sent in another case', async () => {
+    const event = await createEvent({ code: 'MINE1' });
+
+    const response = await updateEventAs('admin', event.id, { code: 'mine1', name: 'Renamed' });
+
+    expect(response.status).toBe(200);
+    expect(response.body).toMatchObject({ code: 'MINE1', name: 'Renamed' });
+  });
+
+  // Existence is checked before state rules (SPEC section 1).
+  it('returns 404, not 409, for a taken code on an unknown id', async () => {
+    await createEvent({ code: 'TAKEN1' });
+
+    const response = await updateEventAs('admin', '0123456789abcdef01234567', { code: 'TAKEN1' });
+
+    expect(response.status).toBe(404);
+    expect(response.body.error.code).toBe('EVENT_NOT_FOUND');
+  });
+});
