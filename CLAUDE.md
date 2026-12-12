@@ -44,7 +44,7 @@ notes/interview-notes.md       (gitignored, Niranjan's private interview prep)
 prompts/                       raw AI chat exports, managed ONLY by the human; never read, edit or create files here
 ```
 
-## Decisions (D1-D23). Record any new decision here with its date and reason.
+## Decisions (D1-D27). Record any new decision here with its date and reason.
 1. **D1 MongoDB, not PostgreSQL.** The data is relational, but owner fluency and a fast real-DB test loop
    (in-memory replica set, no Docker on Windows) won within 2 days. D2 and D3 close the consistency gap.
 2. **D2 Booking** is one atomic conditional `findOneAndUpdate({_id, seatsAvailable: {$gte: n}, startsAt: {$gt: now}},
@@ -116,6 +116,28 @@ prompts/                       raw AI chat exports, managed ONLY by the human; n
 23. **D23 Tokens are issued on the injected clock** (2026-12-11, P4). `JwtTokenIssuer(secret, expiresIn, clock)` signs with `iat` from the clock,
     so issuing and verifying share one time source. In tests, `tokenFor(user, clock = new FakeClock())` (in `tests/helpers/factories.ts`) issues on the test's clock.
     A test that moves its FakeClock more than 1 h past the issue time must issue a new token on that clock.
+24. **D24 One shared clock** (2026-12-12, P5). `createApp({ clock })` defaults to `systemClock`. `buildContainer` passes that one clock to
+    `JwtTokenIssuer`, `JwtTokenVerifier` (behind `authenticate`) and every service, so token expiry and time rules share one "now".
+    - `buildTestApp(clock?)` passes a FakeClock through. Without one it stays on real time, because the login test in `auth.routes.test.ts`
+      checks the token with plain `jwt.verify`.
+    - Tests that depend on time pass one FakeClock to `buildTestApp` and to `tokenFor`.
+    - The container returns `authenticate`, and `app.ts` passes it to the routers. `authenticate` runs at router level on `/api/events`
+      (every events endpoint needs a user, SPEC A-1), so an unknown `/api/events/*` path without a token gets 401, not 404.
+25. **D25 "In the future" is checked in the service** (2026-12-12, P5). `EventService` throws `ValidationError` with
+    `details.startsAt: "must be in the future"` when `startsAt <= clock.now()`. The rule needs the clock (D5) and is business rule A-3,
+    so it doesn't belong in zod. As a result, zod field errors come first and the future check runs only on an otherwise valid body.
+    P6's update reuses the check. `startsAt` accepts an offset (`+05:30`), which is stored as the same instant in UTC. A date-only string is rejected.
+26. **D26 Event list order** (2026-12-12, P5). Sorted by `{ startsAt: 1, _id: 1 }` (SPEC A-28), so events that start at the same time
+    always come back in the same order. The tie test inserts fixed ids in reverse order; without `_id` it fails.
+27. **D27 Event model constraints** (2026-12-12, P5). These are defence in depth for writes that bypass the API (seed, factories),
+    like the User email (D19):
+    - `code`: unique index, `trim`, `uppercase`.
+    - `category`: enum `EVENT_CATEGORIES`.
+    - `priceInPaise` and `seatsAvailable`: `min: 0` plus a `Number.isInteger` validator.
+
+    The model has no future-date rule, so `createEvent` can create started and sold-out events. `MongoEventRepository` maps error 11000
+    to 409 `EVENT_CODE_TAKEN`, so there is no lookup first. Mongoose runs these validators on updates only with `runValidators: true`
+    (P6 update, P9 seed upserts).
 
 ## TDD protocol (graded: follow exactly)
 For every behaviour in the approved plan:
