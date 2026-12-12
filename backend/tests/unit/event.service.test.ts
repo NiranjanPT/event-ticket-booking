@@ -6,7 +6,7 @@ import type {
   NewEvent,
 } from '../../src/modules/events/event.repository';
 import { EventService } from '../../src/modules/events/event.service';
-import { ValidationError } from '../../src/shared/errors';
+import { NotFoundError, ValidationError } from '../../src/shared/errors';
 import { FakeClock } from '../helpers/fake-clock';
 
 const NOW = '2026-12-01T10:00:00.000Z';
@@ -157,6 +157,16 @@ describe('EventService.update', () => {
       name: 'Rock Night II',
       priceInPaise: 99900,
       updatedAt: UPDATED_AT,
+    });
+  });
+
+  it('throws NotFoundError EVENT_NOT_FOUND when no event has the id', async () => {
+    const updating = service.update('missing', { name: 'Rock Night II' });
+
+    await expect(updating).rejects.toThrow(NotFoundError);
+    await expect(updating).rejects.toMatchObject({
+      code: 'EVENT_NOT_FOUND',
+      message: 'Event not found',
     });
   });
 });
