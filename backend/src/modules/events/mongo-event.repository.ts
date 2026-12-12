@@ -44,6 +44,7 @@ function toQuery(after: Date, filters: EventFilters): QueryFilter<EventFields> {
   const query: QueryFilter<EventFields> = { startsAt: { $gt: after } };
   if (filters.name) query.name = containsText(filters.name);
   if (filters.venue) query.venue = containsText(filters.venue);
+  if (filters.category) query.category = filters.category;
   return query;
 }
 
