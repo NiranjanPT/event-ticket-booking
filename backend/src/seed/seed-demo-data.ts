@@ -6,6 +6,9 @@ import type { NewEvent } from '../modules/events/event.repository';
 import { DEMO_EVENTS, type DemoEvent } from './demo-events';
 import type { DemoAccountCredentials } from './seed-env';
 
+// Upserts are updates, and Mongoose runs the model validators on updates only when asked (D27).
+const UPSERT_VALIDATED = { upsert: true, runValidators: true } as const;
+
 // India has no daylight saving, so IST is always UTC+05:30.
 const IST_OFFSET_MS = (5 * 60 + 30) * 60 * 1000;
 
@@ -75,7 +78,7 @@ export async function seedDemoData(options: SeedOptions): Promise<SeedResult> {
       await UserModel.updateOne(
         { email: credentials.email },
         { $set: { name, passwordHash, role } },
-        { upsert: true },
+        UPSERT_VALIDATED,
       ),
     );
   }
@@ -83,7 +86,7 @@ export async function seedDemoData(options: SeedOptions): Promise<SeedResult> {
   const eventOutcomes: UpsertOutcome[] = [];
   for (const demoEvent of options.events ?? DEMO_EVENTS) {
     const { code, ...fields } = toNewEvent(demoEvent, options.now);
-    eventOutcomes.push(await EventModel.updateOne({ code }, { $set: fields }, { upsert: true }));
+    eventOutcomes.push(await EventModel.updateOne({ code }, { $set: fields }, UPSERT_VALIDATED));
   }
 
   return { users: tally(userOutcomes), events: tally(eventOutcomes) };
