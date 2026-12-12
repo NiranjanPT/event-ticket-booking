@@ -69,10 +69,13 @@ function toChanges(values: FormValues, initial: FormValues): EventChanges {
   return changes
 }
 
+// The API names fields as it stores them; the form asks for rupees and a seat count.
+const FIELD_FOR_API_KEY: Record<string, keyof FormValues> = { priceInPaise: 'price', seatsAvailable: 'seats' }
+
 // EVENT_CODE_TAKEN has no details, but it is about the code field.
 function fieldErrorsFor(error: unknown): Record<string, string> {
   if (error instanceof ApiError && error.code === 'EVENT_CODE_TAKEN') return { code: error.message }
-  return fieldErrorsOf(error)
+  return Object.fromEntries(Object.entries(fieldErrorsOf(error)).map(([key, message]) => [FIELD_FOR_API_KEY[key] ?? key, message]))
 }
 
 interface EventFormProps {
