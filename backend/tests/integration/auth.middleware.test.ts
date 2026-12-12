@@ -88,6 +88,11 @@ const rejectedCases: RejectedCase[] = [
     name: 'a signed token whose role is neither user nor admin',
     authorization: (_token, sub) => `Bearer ${sign({ sub, role: 'superuser' })}`,
   },
+  // Routes put sub into user-id filters, where anything but an ObjectId would crash with a 500.
+  {
+    name: 'a signed token whose subject is not a user id',
+    authorization: () => `Bearer ${sign({ sub: 'not-a-user-id', role: 'user' })}`,
+  },
 ];
 
 // A bare app with test-only routes, so src/ carries no routes that exist just for tests.
