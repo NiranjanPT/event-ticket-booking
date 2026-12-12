@@ -6,7 +6,7 @@ import type {
 } from '../../src/modules/bookings/booking.repository';
 import { BookingService } from '../../src/modules/bookings/booking.service';
 import type { Event, NewEvent } from '../../src/modules/events/event.repository';
-import { NotFoundError, ValidationError } from '../../src/shared/errors';
+import { ConflictError, NotFoundError, ValidationError } from '../../src/shared/errors';
 import { FakeClock } from '../helpers/fake-clock';
 import { InMemoryEventRepository } from '../helpers/in-memory-event.repository';
 
@@ -122,4 +122,22 @@ describe('BookingService.book', () => {
     await expect(booking).rejects.toMatchObject({ code: 'EVENT_NOT_FOUND' });
     expect(bookings.saved).toEqual([]);
   });
+
+  // Starting exactly now counts as started (SPEC section 1).
+  it.each([
+    ['exactly now', NOW],
+    ['1 ms before now', '2026-12-01T09:59:59.999Z'],
+  ])(
+    'throws EVENT_ALREADY_STARTED for an event starting %s and changes nothing',
+    async (_case, startsAt) => {
+      const event = await givenEvent({ startsAt: new Date(startsAt) });
+
+      const booking = service.book({ userId: 'user-1', eventId: event.id, tickets: 1 });
+
+      await expect(booking).rejects.toThrow(ConflictError);
+      await expect(booking).rejects.toMatchObject({ code: 'EVENT_ALREADY_STARTED' });
+      expect(seatsOf(event)).toBe(5);
+      expect(bookings.saved).toEqual([]);
+    },
+  );
 });
