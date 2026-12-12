@@ -1,3 +1,4 @@
+import { toast } from 'sonner'
 import { sessionStore } from '../features/auth/session-store'
 import { ApiError, NETWORK_ERROR, UNEXPECTED_RESPONSE } from './api-error'
 import type { ErrorBody } from './types'
@@ -51,6 +52,13 @@ export async function apiRequest<T>(path: string, { method = 'GET', body, auth =
     body: body === undefined ? undefined : JSON.stringify(body),
   })
 
+  // A token the API refuses has expired or is otherwise unusable (A-19: no refresh token). Ending the
+  // session makes every route guard send the user to /login. Login itself sends no token, so a wrong
+  // password stays a form error.
+  if (response.status === 401 && token) {
+    sessionStore.clear()
+    toast.error('Your session has expired. Please log in again.')
+  }
   if (!response.ok) throw await errorFrom(response)
   if (response.status === 204) return undefined as T
   return (await response.json()) as T
