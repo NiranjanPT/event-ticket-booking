@@ -44,7 +44,7 @@ notes/interview-notes.md       (gitignored, Niranjan's private interview prep)
 prompts/                       raw AI chat exports, managed ONLY by the human; never read, edit or create files here
 ```
 
-## Decisions (D1-D31). Record any new decision here with its date and reason.
+## Decisions (D1-D36). Record any new decision here with its date and reason.
 1. **D1 MongoDB, not PostgreSQL.** The data is relational, but owner fluency and a fast real-DB test loop
    (in-memory replica set, no Docker on Windows) won within 2 days. D2 and D3 close the consistency gap.
 2. **D2 Booking** is one atomic conditional `findOneAndUpdate({_id, seatsAvailable: {$gte: n}, startsAt: {$gt: now}},
@@ -159,6 +159,44 @@ prompts/                       raw AI chat exports, managed ONLY by the human; n
     - Price bounds are compared with `!== undefined`, because `maxPrice=0` is a real bound.
 31. **D31 Hand-written `escapeRegex`** (2026-12-12, P6). `src/shared/escape-regex.ts` escapes `\ ^ $ . * + ? ( ) [ ] { } |`. `RegExp.escape`
     (ES2025) exists only from Node 24, and `engines` allows Node 22.18. The repository builds `{ $regex: escapeRegex(term), $options: 'i' }`.
+32. **D32 UnitOfWork and an opaque Transaction** (2026-12-12, P7).
+    - `src/shared/unit-of-work.ts` defines `UnitOfWork.run(work: (tx: Transaction) => Promise<T>)`. `Transaction` is a branded interface the
+      service passes along without looking inside, so services still never import mongoose (D5).
+    - `src/shared/mongo-unit-of-work.ts` runs `mongoose.connection.transaction(...)` (the driver's `withTransaction`). It holds the only
+      casts (`asTransaction` and `sessionOf(tx)`).
+    - Repository write methods take an optional `tx` and pass `{ session: sessionOf(tx) }`. `Model.create` takes the session only in
+      its array form.
+    - `withTransaction` reruns `work` on a transient error (for example a write conflict), so `work` has no effects outside the
+      transaction, and `BookingService` reads `now` once, before `run`.
+    - Unit tests use `FakeUnitOfWork` and `FAKE_TX` (`tests/helpers/fake-unit-of-work.ts`).
+33. **D33 Ticket rule in two layers** (2026-12-12, P7, chosen by Niranjan).
+    - The controller parses `{ tickets: z.int().min(1) }`.
+    - `BookingService` guards `Number.isInteger(tickets) && tickets >= 1` (BR-2), which also refuses strings and null from callers that
+      bypass the types.
+    - Both answer with the same `INVALID_TICKET_COUNT` code, message and `details.tickets`, kept in `booking.schemas.ts`.
+    - `parseOrThrow(schema, input, failure?)` takes an optional `{ code, message }` (default `VALIDATION_ERROR` / "Request validation
+      failed"). P8 reuses it for `INVALID_SEAT_COUNT`.
+34. **D34 Booking is one conditional update plus a diagnosis read** (2026-12-12, P7).
+    - `EventRepository.reserveSeats(id, tickets, now, tx?)` runs `findOneAndUpdate({ _id, seatsAvailable: { $gte: n }, startsAt: { $gt: now } },
+      { $inc: { seatsAvailable: -n } }, { returnDocument: 'after', session })`. It returns `null` for a malformed id or when any
+      condition fails. The unit price comes from the returned document.
+    - On `null`, `refusalFor` does one `findById` (no `tx`) to pick the error in A-23 order: 404, then `EVENT_ALREADY_STARTED`, then
+      `NOT_ENOUGH_SEATS`. The read only picks the error message and never decides a write.
+    - The thrown `AppError` aborts the transaction, which has written nothing.
+35. **D35 The bookings router is mounted at `/api`** (2026-12-12, P7). `createBookingRouter(controller, authenticate)` owns every booking
+    endpoint whatever its prefix (`/events/:id/book` now, `/bookings/*` in P8), each route with its own `authenticate`. A router-level
+    `authenticate` at `/api` would turn every unknown `/api` path into a 401.
+    - It is mounted **before** the events router, so `/events/:id/book` is authenticated once, not by the events router as well.
+    - Handlers read the caller through `authenticatedUser(req)` (`auth.middleware.ts`), which throws 401 when `req.user` is missing
+      (it fails closed, like `requireAdmin`).
+36. **D36 Why the naive booking ran without a transaction** (2026-12-12, P7). The P7 history goes naive read-check-save → concurrency red →
+    atomic update (fixes overselling) → rollback red → transaction (fixes a half-done booking).
+    - A read-check-save inside a transaction would also have been safe on one replica set: concurrent writers to the same document hit
+      WriteConflict, which is retried. That would have hidden the race, and it would make correctness depend on retries.
+    - The conditional update is correct on its own, and the transaction exists only for atomicity across the two documents.
+    - Transactional conditional updates on one event can still raise transient write conflicts, which `withTransaction` retries
+      invisibly. 10 concurrent requests passed 5 runs in a row with no 500s.
+    - Plan B (D2) was not needed.
 
 ## TDD protocol (graded: follow exactly)
 For every behaviour in the approved plan:
