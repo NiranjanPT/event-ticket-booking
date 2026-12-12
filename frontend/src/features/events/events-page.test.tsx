@@ -9,12 +9,14 @@ const JAZZ = anEvent({ id: 'e1', name: 'Monsoon Jazz Night', startsAt: '2030-01-
 const DEVCONF = anEvent({ id: 'e2', code: 'DEVCONF', name: 'DevConf Pune', category: 'conference', startsAt: '2030-02-01T04:00:00.000Z' })
 
 describe('EventsPage', () => {
-  it('shows card-shaped placeholders while the events load', () => {
+  it('shows card-shaped placeholders while the events load', async () => {
     stubEndpoint('get', '/api/events', [JAZZ])
 
     renderApp({ session: aSession() })
 
     expect(screen.getByRole('status', { name: 'Loading events' })).toBeInTheDocument()
+    // Let the request finish, so it can't land in the next test's handler.
+    expect(await screen.findByRole('article')).toBeInTheDocument()
   })
 
   it('lists the upcoming events as cards, in the order the API sends them', async () => {
