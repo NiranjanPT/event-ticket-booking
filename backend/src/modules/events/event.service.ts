@@ -1,5 +1,6 @@
 import type { Clock } from '../../shared/clock';
 import type { UnitOfWork } from '../../shared/unit-of-work';
+import { REQUEST_VALIDATION_FAILED } from '../../shared/validation';
 import type { ConfirmedBookingCheck } from './confirmed-booking-check';
 import { eventAlreadyStarted, eventNotFound } from './event-errors';
 import { type AppError, ConflictError, ValidationError } from '../../shared/errors';
@@ -112,7 +113,8 @@ export class EventService {
   // as started (SPEC section 1), hence <=.
   private assertInFuture(startsAt: Date): void {
     if (startsAt.getTime() <= this.deps.clock.now().getTime()) {
-      throw new ValidationError('VALIDATION_ERROR', 'Request validation failed', {
+      const { code, message } = REQUEST_VALIDATION_FAILED;
+      throw new ValidationError(code, message, {
         startsAt: 'must be in the future',
       });
     }

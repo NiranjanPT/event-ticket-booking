@@ -19,7 +19,7 @@ export interface ParseFailure {
   message: string;
 }
 
-const REQUEST_VALIDATION_FAILED: ParseFailure = {
+export const REQUEST_VALIDATION_FAILED: ParseFailure = {
   code: 'VALIDATION_ERROR',
   message: 'Request validation failed',
 };
