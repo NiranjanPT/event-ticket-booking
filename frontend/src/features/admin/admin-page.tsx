@@ -8,7 +8,9 @@ import { EmptyState, ErrorState } from '../../components/ui/empty-state'
 import { SLOW_HINT } from '../../components/ui/submit-button'
 import { formErrorOf } from '../../lib/form-errors'
 import { useSlowHint } from '../../lib/use-slow-hint'
+import { PlusIcon } from '../../components/ui/icons'
 import { useEvents } from '../events/use-events'
+import { EventForm } from './event-form'
 import { EventsTable } from './events-table'
 
 export function AdminPage() {
@@ -16,6 +18,8 @@ export function AdminPage() {
   const events = useEvents({})
   const slow = useSlowHint(events.isPending)
   const [deleting, setDeleting] = useState<Event | null>(null)
+  // null: closed; 'new': create; an event: edit it.
+  const [editing, setEditing] = useState<Event | 'new' | null>(null)
   const queryClient = useQueryClient()
 
   const remove = useMutation({
@@ -35,6 +39,14 @@ export function AdminPage() {
           <h1 className="text-3xl font-bold text-slate-900">Admin</h1>
           <p className="mt-1 text-slate-600">Create, edit and delete upcoming events, and add seats.</p>
         </div>
+        <button
+          type="button"
+          onClick={() => setEditing('new')}
+          className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2.5 font-semibold text-white shadow-sm hover:bg-indigo-700"
+        >
+          <PlusIcon />
+          New event
+        </button>
       </div>
 
       {events.isPending && (
@@ -49,8 +61,9 @@ export function AdminPage() {
       {events.isSuccess && events.data.length === 0 && (
         <EmptyState title="No upcoming events" message="Create the first event to open bookings." />
       )}
-      {events.isSuccess && events.data.length > 0 && <EventsTable events={events.data} onEdit={() => {}} onDelete={setDeleting} />}
+      {events.isSuccess && events.data.length > 0 && <EventsTable events={events.data} onEdit={setEditing} onDelete={setDeleting} />}
 
+      {editing && <EventForm event={editing === 'new' ? undefined : editing} onClose={() => setEditing(null)} />}
       {deleting && (
         <ConfirmDialog
           title="Delete this event?"
