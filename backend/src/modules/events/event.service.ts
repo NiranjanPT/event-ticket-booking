@@ -19,7 +19,12 @@ export class EventService {
     return this.deps.events.findUpcoming(this.deps.clock.now());
   }
 
+  // Only a new startsAt is checked: an event that has started can still be edited (A-4).
+  // The check runs before the lookup, so a bad startsAt is a 400 even for an unknown id.
   async update(id: string, changes: EventChanges): Promise<Event> {
+    if (changes.startsAt) {
+      this.assertInFuture(changes.startsAt);
+    }
     const updated = await this.deps.events.update(id, changes);
     if (!updated) {
       throw new NotFoundError('EVENT_NOT_FOUND', 'Event not found');
