@@ -2,6 +2,7 @@ import { useMutation } from '@tanstack/react-query'
 import { type FormEvent, useState } from 'react'
 import { Link } from 'react-router'
 import type { LoginRequest } from '../../api/types'
+import { AuthCard } from '../../components/auth-card'
 import { FormError } from '../../components/ui/form-error'
 import { SubmitButton } from '../../components/ui/submit-button'
 import { TextField } from '../../components/ui/text-field'
@@ -22,9 +23,19 @@ export function LoginPage() {
   }
 
   return (
-    <main className="mx-auto max-w-sm px-6 py-16">
-      <h1 className="text-2xl font-semibold text-slate-900">Log in</h1>
-      <form onSubmit={handleSubmit} noValidate className="mt-6 space-y-4">
+    <AuthCard
+      title="Log in"
+      subtitle="Welcome back. Log in to book and manage your tickets."
+      footer={
+        <>
+          New here?{' '}
+          <Link to="/register" className="font-semibold text-indigo-600 hover:text-indigo-700">
+            Create an account
+          </Link>
+        </>
+      }
+    >
+      <form onSubmit={handleSubmit} noValidate className="space-y-4">
         <FormError message={formErrorOf(loginMutation.error)} />
         <TextField label="Email" type="email" autoComplete="email" value={email} onChange={setEmail} error={fieldErrors.email} />
         <TextField
@@ -39,12 +50,6 @@ export function LoginPage() {
           Log in
         </SubmitButton>
       </form>
-      <p className="mt-6 text-sm text-slate-600">
-        New here?{' '}
-        <Link to="/register" className="text-indigo-600 underline">
-          Create an account
-        </Link>
-      </p>
-    </main>
+    </AuthCard>
   )
 }

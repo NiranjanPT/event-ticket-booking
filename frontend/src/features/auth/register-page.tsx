@@ -4,6 +4,7 @@ import { Link, useNavigate } from 'react-router'
 import { toast } from 'sonner'
 import { register } from '../../api/auth'
 import type { RegisterRequest } from '../../api/types'
+import { AuthCard } from '../../components/auth-card'
 import { FormError } from '../../components/ui/form-error'
 import { SubmitButton } from '../../components/ui/submit-button'
 import { TextField } from '../../components/ui/text-field'
@@ -39,9 +40,19 @@ export function RegisterPage() {
   }
 
   return (
-    <main className="mx-auto max-w-sm px-6 py-16">
-      <h1 className="text-2xl font-semibold text-slate-900">Create an account</h1>
-      <form onSubmit={handleSubmit} noValidate className="mt-6 space-y-4">
+    <AuthCard
+      title="Create an account"
+      subtitle="Join Eventify to book seats at concerts, conferences, sports and theatre."
+      footer={
+        <>
+          Already have an account?{' '}
+          <Link to="/login" className="font-semibold text-indigo-600 hover:text-indigo-700">
+            Log in
+          </Link>
+        </>
+      }
+    >
+      <form onSubmit={handleSubmit} noValidate className="space-y-4">
         <FormError message={formErrorOf(registerMutation.error)} />
         <TextField label="Name" autoComplete="name" value={name} onChange={setName} error={fieldErrors.name} />
         <TextField label="Email" type="email" autoComplete="email" value={email} onChange={setEmail} error={fieldErrors.email} />
@@ -57,12 +68,6 @@ export function RegisterPage() {
           Create account
         </SubmitButton>
       </form>
-      <p className="mt-6 text-sm text-slate-600">
-        Already have an account?{' '}
-        <Link to="/login" className="text-indigo-600 underline">
-          Log in
-        </Link>
-      </p>
-    </main>
+    </AuthCard>
   )
 }
