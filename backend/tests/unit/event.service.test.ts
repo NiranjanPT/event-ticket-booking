@@ -170,3 +170,45 @@ describe('EventService.update', () => {
     });
   });
 });
+
+describe('EventService.update with a new startsAt', () => {
+  let events: InMemoryEventRepository;
+  let service: EventService;
+
+  beforeEach(() => {
+    events = new InMemoryEventRepository();
+    service = new EventService({ events, clock: new FakeClock(NOW) });
+  });
+
+  // An event can't be moved to a start that has already passed (A-3).
+  it.each([
+    ['exactly now', NOW],
+    ['1 ms before now', '2026-12-01T09:59:59.999Z'],
+  ])(
+    'rejects %s with a VALIDATION_ERROR on startsAt without calling the repository',
+    async (_case, startsAt) => {
+      const stored = await events.create(rockNight);
+
+      const updating = service.update(stored.id, { startsAt: new Date(startsAt) });
+
+      await expect(updating).rejects.toThrow(ValidationError);
+      await expect(updating).rejects.toMatchObject({
+        code: 'VALIDATION_ERROR',
+        details: { startsAt: 'must be in the future' },
+      });
+      expect(events.updateCalls).toEqual([]);
+    },
+  );
+
+  // Editing an event that has already started is allowed (A-4); only a new startsAt is checked.
+  it('updates an event that has already started when startsAt is not sent', async () => {
+    const started = await events.create({
+      ...rockNight,
+      startsAt: new Date('2026-11-01T10:00:00.000Z'),
+    });
+
+    const updated = await service.update(started.id, { name: 'Rock Night (fixed typo)' });
+
+    expect(updated.name).toBe('Rock Night (fixed typo)');
+  });
+});

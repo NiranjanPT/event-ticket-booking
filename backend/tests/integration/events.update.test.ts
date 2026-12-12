@@ -237,3 +237,59 @@ describe('PUT /api/events/:id with an invalid body', () => {
     expect(response.body.error.details).toEqual({ seatsAvailable: SEATS_RULE });
   });
 });
+
+describe('PUT /api/events/:id and the start time', () => {
+  // 'Now' is the app's FakeClock (D24), so these tests do not depend on the real date.
+  it.each([
+    ['exactly now', NOW],
+    ['in the past', '2026-11-30T10:00:00.000Z'],
+  ])(
+    'returns 400 VALIDATION_ERROR for a startsAt %s and changes nothing',
+    async (_case, startsAt) => {
+      const event = await createEvent();
+
+      const response = await updateEventAs('admin', event.id, { startsAt });
+
+      expect(response.status).toBe(400);
+      expect(response.body).toEqual({
+        error: {
+          code: 'VALIDATION_ERROR',
+          message: 'Request validation failed',
+          details: { startsAt: 'must be in the future' },
+        },
+      });
+      expect(await findStoredEvent(event.id)).toMatchObject({ startsAt: event.startsAt });
+    },
+  );
+
+  // An admin can still fix a typo on an event that has started (A-4).
+  it('renames an event that has already started', async () => {
+    const started = await createEvent({ startsAt: new Date('2026-11-01T10:00:00.000Z') });
+
+    const response = await updateEventAs('admin', started.id, { name: 'Rock Night (fixed typo)' });
+
+    expect(response.status).toBe(200);
+    expect(response.body.name).toBe('Rock Night (fixed typo)');
+  });
+
+  it('moves an event that has already started to a future start', async () => {
+    const started = await createEvent({ startsAt: new Date('2026-11-01T10:00:00.000Z') });
+
+    const response = await updateEventAs('admin', started.id, {
+      startsAt: '2026-12-20T10:00:00.000Z',
+    });
+
+    expect(response.status).toBe(200);
+    expect(response.body.startsAt).toBe('2026-12-20T10:00:00.000Z');
+  });
+
+  // A past startsAt is a validation error, which comes before existence (SPEC section 1).
+  it('returns 400, not 404, for a past startsAt on an unknown id', async () => {
+    const response = await updateEventAs('admin', '0123456789abcdef01234567', {
+      startsAt: '2026-11-30T10:00:00.000Z',
+    });
+
+    expect(response.status).toBe(400);
+    expect(response.body.error.details).toEqual({ startsAt: 'must be in the future' });
+  });
+});
