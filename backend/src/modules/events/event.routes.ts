@@ -11,6 +11,6 @@ export function createEventRouter(
   router.use(authenticate);
   router.get('/', controller.list);
   router.post('/', requireAdmin, controller.create);
-  router.put('/:id', controller.update);
+  router.put('/:id', requireAdmin, controller.update);
   return router;
 }
