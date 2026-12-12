@@ -3,7 +3,7 @@ import mongoose from 'mongoose';
 import request from 'supertest';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { Role } from '../../src/modules/auth/user.repository';
-import { createUser, tokenFor } from '../helpers/factories';
+import { createEvent, createUser, tokenFor } from '../helpers/factories';
 import { FakeClock } from '../helpers/fake-clock';
 import { buildTestApp } from '../helpers/test-app';
 import { clearTestDb, closeTestDb, connectTestDb } from '../helpers/test-db';
@@ -177,5 +177,34 @@ describe('POST /api/events with an invalid body', () => {
       code: 'VALIDATION_ERROR',
       details: { body: 'must be a JSON object' },
     });
+  });
+});
+
+describe('POST /api/events with a code already in use', () => {
+  it.each([
+    ['the same code', 'ROCK24'],
+    ['the code in another case', 'rock24'],
+    ['the code with spaces around it', '  Rock24 '],
+  ])('returns 409 EVENT_CODE_TAKEN for %s and stores nothing new', async (_case, code) => {
+    await createEvent({ code: 'ROCK24' });
+
+    const response = await createEventAs('admin', { ...rockNight, code });
+
+    expect(response.status).toBe(409);
+    expect(response.body).toEqual({
+      error: { code: 'EVENT_CODE_TAKEN', message: 'Event code is already in use' },
+    });
+    expect(await findStoredEvents()).toHaveLength(1);
+  });
+
+  // No lookup before the insert could stop this: only the unique index sees both writes.
+  it('lets only one of two simultaneous creates with the same code succeed', async () => {
+    const responses = await Promise.all([
+      createEventAs('admin', rockNight),
+      createEventAs('admin', { ...rockNight, code: 'rock24' }),
+    ]);
+
+    expect(responses.map((response) => response.status).sort()).toEqual([201, 409]);
+    expect(await findStoredEvents()).toHaveLength(1);
   });
 });
